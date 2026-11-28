@@ -28,6 +28,7 @@
 \usepackage{hyperref}
 \usepackage[normalem]{ulem}
 \usepackage{listings}
+\setlength{\emergencystretch}{2em}
 
 \setlength{\parindent}{0in}
 \setlength{\headheight}{15pt}
@@ -182,8 +183,134 @@
 	% ==================================================
 	
 	\section{Diseño}
-	
-	
+
+	\subsection{Modelo entidad relación}
+
+	El modelo conceptual se hizo en Draw.io con notación de Chen (figura \ref{fig:mer}). Tiene cuatro entidades fuertes: PROVEEDOR, PRODUCTO, CLIENTE y VENTA. PROVEEDOR y PRODUCTO se unen con la relación M:M \textit{surte}, PRODUCTO y VENTA con la relación M:M \textit{incluye}, y cada VENTA la realiza un solo CLIENTE. VENTA se identifica con \textit{id\_venta} y guarda \textit{num\_venta} como atributo único.
+
+	Los teléfonos del proveedor y los correos del cliente son atributos multivaluados; se pide al menos un teléfono por proveedor y al menos un correo por cliente. Los domicilios y el nombre del cliente son atributos compuestos, y en el nombre los apellidos son opcionales. \textit{utilidad}, \textit{total\_venta} y \textit{total\_por\_articulo} aparecen como derivados. Los regalos, artículos de papelería, impresiones y recargas forman una jerarquía total y exclusiva de PRODUCTO, con \textit{tipo\_producto} como discriminante: un artículo solo existe en esa jerarquía si tiene su registro en el inventario.
+
+	La relación \textit{incluye} guarda la cantidad vendida, el precio unitario y el costo unitario de cada artículo en esa venta. Los dos últimos son una copia de \textit{precio\_venta} y \textit{precio\_compra} del producto al momento de vender, de modo que un cambio de precio posterior no altera las ventas ya registradas ni la ganancia calculada sobre ellas.
+
+	Las cardinalidades se escriben como (mín,máx) y se leen hacia el otro lado de la relación. En las relaciones, un mínimo de 1 indica participación total; en la jerarquía, la participación total se marca con línea doble. La flecha hacia CLIENTE en \textit{realiza} señala el lado uno de la relación y la marca sobre el conector de un atributo indica que es único, como en \textit{codigo\_barras}, \textit{rfc} y \textit{num\_venta}. La letra \textit{d} en la jerarquía indica una especialización disjunta.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\textwidth]{../Modelado/MER/PapeleriaProyecto_Equipo4.png}
+		\caption{Modelo entidad relación de la papelería.}
+		\label{fig:mer}
+	\end{figure}
+
+	\subsection{Modelo relacional}
+
+	El modelo relacional se hizo en ER/Studio con notación \textit{crow's foot} (figura \ref{fig:mr}). Las marcas que acompañan a algunos nombres de columna indican una llave única (UK), una restricción \texttt{CHECK} (CK) o un valor calculado (C). Son anotaciones del diagrama y no forman parte del nombre de la columna (ver la sección \ref{sec:decisiones}).
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\textwidth]{../Modelado/MR/PapeleriaProyecto_Equipo4.jpg}
+		\caption{Modelo relacional de la papelería.}
+		\label{fig:mr}
+	\end{figure}
+
+	Al pasar del modelo conceptual al relacional se tomaron estas decisiones:
+
+	\begin{itemize}
+		\item Los dos multivaluados pasaron a ser tablas con llave compuesta, TELEFONO\_PROVEEDOR y EMAIL\_CLIENTE.
+		\item Las dos relaciones M:M quedaron como las tablas intermedias SURTE e INCLUYE.
+		\item Los subtipos de la jerarquía no tienen atributos propios, así que se integraron en PRODUCTO y se distinguen por \textit{tipo\_producto} (1 regalo, 2 papelería, 3 impresión y 4 recarga).
+		\item \textit{utilidad} no se guarda como columna; la obtiene una función a partir del código de barras.
+		\item VENTA usa \textit{id\_venta} como llave primaria y conserva \textit{num\_venta}, con formato \texttt{VENT-}, como llave única.
+	\end{itemize}
+
+	El esquema resultante es el siguiente, con la llave primaria subrayada y las llaves foráneas en cursiva:
+
+	\begin{itemize}
+		\item PROVEEDOR(\uline{id\_proveedor}, razon\_social, nombre\_prov, calle, numero, colonia, cp, estado)
+		\item TELEFONO\_PROVEEDOR(\uline{telefono}, \uline{\textit{id\_proveedor}})
+		\item CLIENTE(\uline{id\_cliente}, rfc, nombre\_cliente, ap\_paterno, ap\_materno, calle, numero, colonia, cp, estado)
+		\item EMAIL\_CLIENTE(\uline{email}, \uline{\textit{id\_cliente}})
+		\item PRODUCTO(\uline{id\_producto}, codigo\_barras, fecha\_compra, nombre\_producto, marca, descripcion, precio\_compra, precio\_venta, stock, foto, tipo\_producto)
+		\item SURTE(\uline{\textit{id\_proveedor}}, \uline{\textit{id\_producto}})
+		\item VENTA(\uline{id\_venta}, num\_venta, fecha\_venta, total\_venta, \textit{id\_cliente})
+		\item INCLUYE(\uline{\textit{id\_producto}}, \uline{\textit{id\_venta}}, cantidad, precio\_unitario, costo\_unitario, total\_por\_articulo)
+	\end{itemize}
+
+	\subsection{Dependencias funcionales}
+
+	Se listan las dependencias no triviales de cada tabla. TELEFONO\_PROVEEDOR, EMAIL\_CLIENTE y SURTE no aparecen porque todas sus columnas forman parte de la llave. La figura \ref{fig:df} muestra las mismas dependencias en un diagrama hecho en Draw.io.
+
+	\begin{itemize}
+		\item PROVEEDOR: \(\text{id\_proveedor} \rightarrow\) razon\_social, nombre\_prov, calle, numero, colonia, cp, estado; \(\text{cp} \rightarrow \text{estado}\).
+		\item CLIENTE: \(\text{id\_cliente} \rightarrow\) rfc, nombre\_cliente, ap\_paterno, ap\_materno, calle, numero, colonia, cp, estado; \(\text{rfc} \rightarrow \text{id\_cliente}\) y \(\text{cp} \rightarrow \text{estado}\). El RFC identifica a un solo cliente, por lo que también es llave candidata.
+		\item PRODUCTO: \(\text{id\_producto} \rightarrow\) codigo\_barras, fecha\_compra, nombre\_producto, marca, descripcion, precio\_compra, precio\_venta, stock, foto, tipo\_producto; \(\text{codigo\_barras} \rightarrow \text{id\_producto}\).
+		\item VENTA: \(\text{id\_venta} \rightarrow\) num\_venta, fecha\_venta, total\_venta, id\_cliente; \(\text{num\_venta} \rightarrow \text{id\_venta}\).
+		\item INCLUYE: \(\{\text{id\_producto, id\_venta}\} \rightarrow\) cantidad, precio\_unitario, costo\_unitario; \(\{\text{cantidad},\allowbreak\ \text{precio\_unitario}\} \rightarrow\allowbreak \text{total\_por\_articulo}\).
+	\end{itemize}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\textwidth]{../Modelado/MER/PapeleriaProyecto_Equipo4_DF.png}
+		\caption{Diagrama de dependencias funcionales.}
+		\label{fig:df}
+	\end{figure}
+
+	Cada fila del diagrama corresponde a una tabla, con su llave primaria subrayada. La barra inferior parte de la llave primaria y llega a los atributos que esta determina. Arriba se dibujan las demás dependencias: las flechas que van de \textit{rfc}, \textit{codigo\_barras} y \textit{num\_venta} hacia la llave primaria marcan que esas columnas también son llaves candidatas. La flecha de \(\text{cp} \rightarrow \text{estado}\) es punteada porque es la dependencia transitiva que se decidió aceptar. En INCLUYE, \textit{id\_producto} e \textit{id\_venta} comparten una sola barra, lo que indica que el determinante es compuesto, y la flecha de \(\{\text{cantidad, precio\_unitario}\} \rightarrow \text{total\_por\_articulo}\) va discontinua y con punta hueca para distinguir un atributo derivado que se guarda en la tabla.
+
+	El precio y el costo unitarios dependen de la llave completa de INCLUYE. \textit{id\_producto} por sí solo no los determina, porque el precio de un producto cambia con el tiempo y dos ventas del mismo producto pueden tener precios distintos.
+
+	La dependencia \(\text{cp} \rightarrow \text{estado}\) de PROVEEDOR y CLIENTE aparece porque en México el código postal pertenece a un solo estado. El domicilio se trata como un atributo compuesto propio de cada proveedor o cliente y los requerimientos no piden un catálogo de códigos postales, así que se dejó dentro de su tabla, como se acepta en el curso.
+
+	La primera versión del modelo tenía \textit{utilidad} como columna de PRODUCTO, con la dependencia \(\{\text{precio\_venta, precio\_compra}\} \rightarrow \text{utilidad}\) entre columnas que no son llave. Esa dependencia transitiva rompía la tercera forma normal, por lo que la columna se eliminó.
+
+	\subsection{Normalización}
+
+	\subsubsection*{Primera forma normal}
+
+	Todas las columnas guardan un solo valor atómico. Los teléfonos y correos, que son multivaluados, quedaron en TELEFONO\_PROVEEDOR y EMAIL\_CLIENTE. El domicilio se separó en calle, número, colonia, código postal y estado, y el nombre del cliente en nombre, apellido paterno y apellido materno. Cada tabla tiene llave primaria y no hay grupos repetidos.
+
+	\subsubsection*{Segunda forma normal}
+
+	Solo puede haber dependencias parciales en las tablas con llave compuesta. TELEFONO\_PROVEEDOR, EMAIL\_CLIENTE y SURTE no tienen columnas fuera de la llave. En INCLUYE, la cantidad, el precio unitario y el costo unitario dependen del par producto y venta, y no de uno solo de ellos. El resto de las tablas tiene una llave primaria simple, así que todas están en segunda forma normal.
+
+	\subsubsection*{Tercera forma normal y forma normal de Boyce Codd}
+
+	Al quitar \textit{utilidad} desaparece la dependencia transitiva de PRODUCTO. En el resto del esquema el lado izquierdo de cada dependencia es una llave candidata (\textit{id\_proveedor}, \textit{id\_cliente} o \textit{rfc}, \textit{id\_producto} o \textit{codigo\_barras}, \textit{id\_venta} o \textit{num\_venta}, y el par \textit{id\_producto}, \textit{id\_venta} en INCLUYE), con dos excepciones que se dejan a propósito. La primera es \(\text{cp} \rightarrow \text{estado}\) en PROVEEDOR y CLIENTE, explicada antes. La segunda es \(\{\text{cantidad, precio\_unitario}\} \rightarrow \text{total\_por\_articulo}\) en INCLUYE, ya que el total de cada renglón es \(\text{cantidad} \times \text{precio\_unitario}\). Fuera de estas dos, el esquema cumple la tercera forma normal y la de Boyce Codd.
+
+	\textit{total\_venta} no rompe la tercera forma normal ni la de Boyce Codd, porque dentro de VENTA solo lo determinan llaves candidatas (\textit{id\_venta} o \textit{num\_venta}). Es un dato derivado: se obtiene sumando los \textit{total\_por\_articulo} de los renglones de INCLUYE que pertenecen a la venta, y se guarda como redundancia controlada.
+
+	\textit{total\_por\_articulo} y \textit{total\_venta} se guardan porque los requerimientos piden almacenarlos y actualizarlos con cada artículo vendido. El disparador de ventas los calcula y los mantiene consistentes, así que no se capturan a mano.
+
+	\subsection{Restricciones adicionales}
+
+	\begin{itemize}
+		\item Llaves únicas: \textit{codigo\_barras} en PRODUCTO, \textit{rfc} en CLIENTE y \textit{num\_venta} en VENTA.
+		\item Restricciones \texttt{CHECK}: \textit{num\_venta} con formato \texttt{VENT-}; \textit{stock}, \textit{precio\_compra}, \textit{precio\_venta}, \textit{precio\_unitario}, \textit{costo\_unitario} y los dos totales mayores o iguales a cero; \textit{cantidad} mayor que cero; \textit{tipo\_producto} con uno de los valores 1, 2, 3 o 4.
+		\item \texttt{DEFAULT 0} en \textit{total\_por\_articulo} y \textit{total\_venta}, porque la venta se inserta antes que sus renglones y los totales se van acumulando.
+	\end{itemize}
+
+	\subsection{Decisiones para la implementación}\label{sec:decisiones}
+
+	El diagrama de ER/Studio sirve como referencia del esquema, pero en tres puntos el script de PostgreSQL se aparta de lo que muestra.
+
+	\subsubsection*{Tipo de dato de la foto}
+
+	En el diagrama, \textit{foto} aparece como \texttt{VARBINARY(10)}. Con un límite de 10 bytes no cabe ni el encabezado de un archivo JPEG o PNG, y además \texttt{VARBINARY} no existe en PostgreSQL. El equivalente es \texttt{BYTEA}, un tipo binario de longitud variable que no exige fijar un tamaño máximo\footnote{\url{https://www.postgresql.org/docs/current/datatype-binary.html}}. Otra opción era guardar solo la ruta del archivo en una columna de texto, que deja la base más ligera pero hace que la imagen dependa de un archivo externo que puede moverse o borrarse sin que la base se entere. Como el requerimiento pide guardar la foto del producto, se eligió \texttt{BYTEA} para que la imagen quede dentro del mismo registro.
+
+	\subsubsection*{Nombres de columna}
+
+	Las marcas (UK), (CK) y (C) que el diagrama agrega a algunos nombres no pasan al script. En PostgreSQL, un identificador sin comillas solo admite letras, dígitos, guion bajo y signo de dólar, y debe empezar con letra o guion bajo. Un nombre como \texttt{num\_venta (UK)} solo sería válido entre comillas dobles, y entonces habría que escribirlo citado en cada consulta, vista y disparador\footnote{\url{https://www.postgresql.org/docs/current/sql-syntax-lexical.html\#SQL-SYNTAX-IDENTIFIERS}}. Por eso todas las columnas se escriben en minúsculas y en \textit{snake\_case}, sin espacios ni paréntesis.
+
+	\subsubsection*{Formato de \textit{num\_venta}}
+
+	La restricción del diagrama es \texttt{num\_venta LIKE 'VENT-\%'}. Como \texttt{\%} acepta cualquier cadena, incluso la vacía, pasarían valores como \texttt{VENT-} o \texttt{VENT-abc}. En el script se usa una expresión regular POSIX con el operador \texttt{\textasciitilde}\footnote{\url{https://www.postgresql.org/docs/current/functions-matching.html\#FUNCTIONS-POSIX-REGEXP}}:
+
+	\begin{lstlisting}
+CHECK (num_venta ~ '^VENT-[0-9]{3,}$')
+	\end{lstlisting}
+
+	Los anclajes \texttt{\textasciicircum} y \texttt{\$} obligan a que la expresión cubra la cadena completa. Así, el valor tiene que empezar con \texttt{VENT-} y terminar con tres dígitos o más, como \texttt{VENT-001} o \texttt{VENT-1250}; cualquier letra o símbolo después del guion hace que la inserción falle.
+
+
 	% ==================================================
 	% 4. IMPLEMENTACIÓN
 	% ==================================================
