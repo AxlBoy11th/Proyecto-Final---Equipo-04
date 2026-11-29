@@ -1,6 +1,6 @@
 -- PROYECTO PAPELERIA - EQUIPO 4
 -- Ejecutar despues del DDL, en tablas vacias.
--- Tipo de producto: 1 regalo, 2 papeleria, 3 recarga, 4 impresion.
+-- Tipo de producto: 1 regalo, 2 papeleria, 3 impresion, 4 recarga.
 -- Datos binarios de prueba para las fotografias.
 
 BEGIN;
@@ -20,9 +20,9 @@ INSERT INTO producto (id_producto, fecha_compra, codigo_barras, nombre_producto,
 (3,'2026-11-02','750100000003','Boligrafo azul','BIC','Boligrafo de tinta azul',5,12,0,decode('03','hex'),2),
 (4,'2026-11-02','750100000004','Oso de peluche','Generic','Peluche mediano',80,150,15,decode('04','hex'),1),
 (5,'2026-11-03','750100000005','Bolsa de regalo','Decorart','Bolsa decorativa',10,25,40,decode('05','hex'),1),
-(6,'2026-11-03','750100000006','Recarga de 100','Telcel','Recarga telefonica',95,100,50,decode('06','hex'),3),
-(7,'2026-11-04','750100000007','Impresion blanco y negro','HP','Impresion por hoja',0.50,2,500,decode('07','hex'),4),
-(8,'2026-11-04','750100000008','Impresion a color','HP','Impresion a color por hoja',2,5,500,decode('08','hex'),4),
+(6,'2026-11-03','750100000006','Recarga de 100','Telcel','Recarga telefonica',95,100,50,decode('06','hex'),4),
+(7,'2026-11-04','750100000007','Impresion blanco y negro','HP','Impresion por hoja',0.50,2,500,decode('07','hex'),3),
+(8,'2026-11-04','750100000008','Impresion a color','HP','Impresion a color por hoja',2,5,500,decode('08','hex'),3),
 (9,'2026-11-05','750100000009','Marcadores','Sharpie','Paquete de marcadores',40,75,30,decode('09','hex'),2),
 (10,'2026-11-05','750100000010','Tijeras escolares','Maped','Tijeras de punta redonda',15,30,35,decode('0A','hex'),2),
 (11,'2026-11-05','750100000011','Goma blanca','Pelikan','Goma escolar',4,8,1,decode('0B','hex'),2),
