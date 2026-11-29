@@ -1,0 +1,271 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% Para imprimir el guion de cada intervención debajo de su diapositiva,
+% quitar el comentario de la siguiente línea:
+% \setbeameroption{show notes}
+
+\usepackage[sfdefault]{FiraSans}
+\usepackage{FiraMono}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{booktabs}
+\usepackage{listings}
+
+\definecolor{unamblue}{RGB}{0,51,102}
+\definecolor{unamgold}{RGB}{153,126,48}
+
+\setbeamercolor{structure}{fg=unamblue}
+\setbeamercolor{frametitle}{fg=white,bg=unamblue}
+\setbeamercolor{title}{fg=unamblue}
+\setbeamercolor{item}{fg=unamgold}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\small\color{gray}Equipo 04 \quad \insertframenumber\quad\vspace{2mm}}
+\setbeamertemplate{frametitle}{%
+	\nointerlineskip
+	\begin{beamercolorbox}[wd=\paperwidth,ht=9mm,dp=3mm,leftskip=5mm]{frametitle}
+		\usebeamerfont{frametitle}\insertframetitle
+	\end{beamercolorbox}}
+
+\lstset{
+	language=SQL,
+	basicstyle=\ttfamily\scriptsize,
+	keywordstyle=\color{unamblue}\bfseries,
+	commentstyle=\color{gray},
+	showstringspaces=false,
+	extendedchars=true,
+	literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+}
+
+\title{Sistema de inventario y ventas para una cadena de papelerías}
+\subtitle{Propuesta de solución}
+\author{Equipo 04}
+\institute{Proyecto final de Bases de Datos \\ Facultad de Ingeniería, UNAM \\ Profesor: Ing. Fernando Arreola Franco}
+\date{Semestre 2027-1}
+
+\begin{document}
+
+% ======================================================================
+% Intervención 1 (Díaz Díaz Mario): presentación, problema y modelo entidad relación
+% ======================================================================
+
+\begin{frame}
+	\titlepage
+	\note{Intervención 1. Buenos días. Somos el Equipo 04 y en los próximos minutos les vamos a presentar el sistema que desarrollamos para una cadena de papelerías. Cada integrante va a explicar una parte, desde el diseño de la base de datos hasta el dashboard, y al final haremos una demostración en vivo.}
+\end{frame}
+
+\begin{frame}{El problema del cliente}
+	\begin{itemize}
+		\item La cadena vende regalos, papelería, impresiones y recargas.
+		\item Necesita guardar proveedores, clientes, inventario y ventas en un solo lugar.
+		\item Las reglas del negocio deben vivir en la base de datos:
+		\begin{itemize}
+			\item descontar el stock con cada venta y cancelarla si se agota,
+			\item avisar cuando quedan menos de 3 piezas,
+			\item calcular totales, ganancia por periodo y utilidad por producto,
+			\item generar la información de una factura.
+		\end{itemize}
+		\item Un dashboard con ingresos contra ganancia, top 10 y productos por agotarse.
+	\end{itemize}
+	\note{Intervención 1. Nuestro cliente es una cadena que vende cuatro tipos de producto y que hoy no tiene su información concentrada. Nos pidió dos cosas. La primera es una base de datos que guarde todo y que además haga cumplir sus reglas: que el inventario baje solo con cada venta, que una venta se cancele si se acaba el producto, que avise cuando quedan menos de tres piezas y que calcule totales y ganancias. La segunda es un dashboard para ver cómo van las ventas. Decidimos que todas las reglas estuvieran en PostgreSQL.}
+\end{frame}
+
+\begin{frame}{Modelo entidad relación}
+	\centering
+	\includegraphics[height=0.78\textheight]{../Modelado/MER/PapeleriaProyecto_Equipo4.png}
+	\note{Intervención 1. Este es el modelo conceptual, hecho en Draw.io con notación de Chen. Tenemos cuatro entidades fuertes: proveedor, producto, cliente y venta. Producto se relaciona con proveedor mediante surte y con venta mediante incluye, las dos de muchos a muchos. Los teléfonos y correos son multivaluados y los cuatro tipos de producto forman una jerarquía total y disjunta. Incluye guarda el precio y el costo del momento de la venta, para que un cambio de precio posterior no altere la ganancia de ventas pasadas. Le paso la palabra a mi compañero, que explicará el modelo relacional.}
+\end{frame}
+
+% ======================================================================
+% Intervención 2 (Cruz Macedo Samuel Santiago): modelo relacional, dependencias y normalización
+% ======================================================================
+
+\begin{frame}{Modelo relacional}
+	\centering
+	\includegraphics[height=0.78\textheight]{../Modelado/MR/PapeleriaProyecto_Equipo4.jpg}
+	\note{Intervención 2. El modelo relacional lo hicimos en ER/Studio. Los multivaluados pasaron a las tablas teléfono proveedor y email cliente, y las relaciones de muchos a muchos a las tablas surte e incluye. Como los subtipos de producto no tienen atributos propios, los integramos en producto con la columna tipo producto. Venta usa un identificador numérico como llave primaria y conserva el número VENT como llave única.}
+\end{frame}
+
+\begin{frame}{Dependencias funcionales y normalización}
+	\begin{itemize}
+		\item 1FN: valores atómicos; teléfonos y correos en tablas propias.
+		\item 2FN: en INCLUYE, cantidad, precio y costo dependen del par producto y venta.
+		\item 3FN y FNBC: se eliminó la columna \textit{utilidad}, que dependía de dos columnas no llave.
+		\item Dos excepciones aceptadas:
+		\begin{itemize}
+			\item $cp \rightarrow estado$, porque el domicilio es un atributo compuesto propio,
+			\item $\{cantidad, precio\_unitario\} \rightarrow total\_por\_articulo$, pedido por el requerimiento y mantenido por un disparador.
+		\end{itemize}
+	\end{itemize}
+	\note{Intervención 2. Con el diagrama de dependencias funcionales revisamos tabla por tabla. Todas las columnas son atómicas y las tablas con llave compuesta no tienen dependencias parciales. La primera versión tenía utilidad como columna, pero dependía del precio de venta y del de compra, que no son llave, así que la quitamos y ahora la calcula una función. Dejamos dos excepciones a propósito: código postal determina estado, que el curso acepta dentro del domicilio, y el total por artículo, que el requerimiento pide guardar. Ese total no se captura a mano, lo calcula un disparador, y de eso les va a hablar mi compañero.}
+\end{frame}
+
+% ======================================================================
+% Intervención 3 (Arzate Ríos Adrián Axel): disparadores, alertas y funciones
+% ======================================================================
+
+\begin{frame}{Disparadores sobre INCLUYE}
+	\begin{center}
+		\small\begin{tabular}{lll}
+			\toprule
+			\textbf{Cuándo} & \textbf{Disparador} & \textbf{Qué hace} \\
+			\midrule
+			1 (BEFORE) & trg\_stock\_incluye & Copia precios, valida y descuenta el stock \\
+			2 (BEFORE) & trg\_total\_por\_articulo & cantidad $\times$ precio\_unitario \\
+			3 (AFTER) & trg\_total\_venta & Vuelve a sumar el total de la venta \\
+			Al confirmar & trg\_alerta\_stock & Alerta si quedan menos de 3 piezas \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{3mm}
+	Los BEFORE de una tabla se ejecutan en orden alfabético de nombre.
+
+	\vspace{2mm}
+	Aparte, dos disparadores diferidos exigen al menos un correo por cliente y un teléfono por proveedor.
+	\note{Intervención 3. Cada vez que se agrega un artículo a una venta se disparan tres procesos. El primero copia el precio y el costo del producto, revisa que haya stock suficiente y lo descuenta. El segundo calcula el total del artículo. El tercero, que corre después de guardar, recalcula el total de la venta completa. Cuando la venta se confirma, un cuarto disparador revisa si quedaron menos de tres piezas y emite la alerta. El orden importa: PostgreSQL ejecuta los disparadores BEFORE por orden alfabético, por eso el de stock va primero y el total ya se calcula con el precio correcto. Además, dos disparadores diferidos revisan que cada cliente tenga al menos un correo y cada proveedor al menos un teléfono, algo que una llave foránea no puede exigir.}
+\end{frame}
+
+\begin{frame}[fragile]{Cancelación de la venta}
+\begin{lstlisting}
+stock_restante := producto_vendido.stock - cantidad_a_descontar;
+
+if stock_restante <= 0 then
+  raise exception 'Venta cancelada: hay % pieza(s) de "%" y se piden %, ...';
+end if;
+
+update producto set stock = stock_restante where id_producto = new.id_producto;
+\end{lstlisting}
+	\vspace{2mm}
+	La alerta de menos de 3 piezas sale al confirmar la venta (\texttt{trg\_alerta\_stock}).
+	\note{Intervención 3. Aquí está el núcleo de la regla. El requerimiento dice que si el stock llega a cero se aborte la transacción. Lo tomamos literal: si después de la venta el stock quedaría en cero o en negativo, se lanza una excepción y se deshace la venta completa. La alerta de menos de tres piezas sale hasta que la venta se confirma, porque el requerimiento la pide cuando el pedido ya se completó. El producto queda bloqueado hasta que termina la transacción, para que dos ventas simultáneas no descuenten del mismo stock. Tampoco se pueden cambiar a mano los precios ni el producto de un artículo ya vendido.}
+\end{frame}
+
+\begin{frame}{Funciones y vistas}
+	\begin{tabular}{p{5.8cm} p{7.4cm}}
+		\toprule
+		\textbf{Objeto} & \textbf{Requerimiento que resuelve} \\
+		\midrule
+		vista\_factura & Información para asemejarse a una factura \\
+		fn\_ventas\_periodo(inicio, fin) & Total vendido y ganancia de una fecha o periodo \\
+		fn\_productos\_stock\_bajo() & Productos con menos de 3 piezas \\
+		fn\_utilidad\_producto(código) & Utilidad de un producto por código de barras \\
+		\bottomrule
+	\end{tabular}
+	\note{Intervención 3. Cada requerimiento de consulta quedó resuelto con una función o una vista. La vista de factura junta los datos de la venta, del cliente y de cada artículo. La función de ventas por periodo recibe una o dos fechas y regresa lo vendido y la ganancia, calculada con los precios guardados al momento de vender. La de stock bajo regresa los productos con menos de tres piezas y la de utilidad recibe un código de barras. Le cedo la palabra a mi compañero.}
+\end{frame}
+
+% ======================================================================
+% Intervención 4 (García Olvera José Ignacio): folio, vistas del dashboard e índices
+% ======================================================================
+
+\begin{frame}{Folio y vistas del dashboard}
+	\begin{itemize}
+		\item \textbf{trg\_folio\_venta}: el folio sale siempre de la secuencia, con al menos 3 dígitos.
+		\begin{itemize}
+			\item VENT-001, VENT-042, VENT-1000.
+			\item Un folio escrito a mano se reemplaza y después ya no se puede cambiar.
+			\item \textit{total\_venta} solo lo cambia el disparador de totales.
+		\end{itemize}
+		\item \textbf{vista\_ventas\_por\_dia}: monto vendido y ganancia de cada día.
+		\item \textbf{vista\_top\_productos}: los 10 productos con más piezas vendidas.
+	\end{itemize}
+	\note{Intervención 4. El folio de cada venta lo arma un disparador con la secuencia de ventas: VENT, un guion y el número con al menos tres dígitos, así que después de VENT-999 sigue VENT-1000. Si alguien manda un folio escrito a mano, se reemplaza, porque podría chocar con uno que genere la secuencia más adelante, y una vez guardado ya no se puede cambiar. El mismo disparador impide capturar el total de la venta a mano. Para el dashboard hicimos dos vistas: una con lo vendido y la ganancia de cada día y otra con los diez productos más vendidos, así el dashboard no repite ningún cálculo.}
+\end{frame}
+
+\begin{frame}{Índices}
+	\begin{itemize}
+		\item \textbf{incluye(id\_venta)}, B-tree
+		\begin{itemize}
+			\item La llave primaria está ordenada por (id\_producto, id\_venta) y no sirve para buscar por venta.
+			\item El disparador de totales busca por venta en cada artículo vendido.
+		\end{itemize}
+		\item \textbf{venta(fecha\_venta)}, B-tree
+		\begin{itemize}
+			\item fn\_ventas\_periodo filtra por rango con BETWEEN.
+			\item La gráfica de ingresos agrupa por día.
+			\item B-tree es el tipo que resuelve rangos y ordenamientos.
+		\end{itemize}
+	\end{itemize}
+	\note{Intervención 4. El requerimiento pedía al menos un índice justificado y pusimos dos. El primero va sobre el identificador de venta en incluye. La llave primaria de esa tabla empieza por el producto, así que no ayuda a encontrar los artículos de una venta, y esa búsqueda la hace el disparador de totales cada vez que se vende algo. El segundo va sobre la fecha de venta, porque las consultas por periodo usan rangos de fechas. En ambos usamos B-tree, que es el tipo de PostgreSQL que sirve para rangos. Ahora mi compañero les hablará de los datos de prueba y de cómo probamos el sistema.}
+\end{frame}
+
+% ======================================================================
+% Intervención 5 (Ferrer Cordero José Manuel): datos de prueba, pruebas y despliegue
+% ======================================================================
+
+\begin{frame}{Datos de prueba}
+	\begin{itemize}
+		\item 5 proveedores, 5 clientes y 24 productos de los cuatro tipos.
+		\item 34 ventas del 10 al 28 de noviembre de 2026.
+		\item Carga en una sola transacción, en el orden de las llaves foráneas.
+		\item Los totales y el folio VENT los asigna la base.
+		\item Un producto agotado y otros con 1 o 2 piezas a propósito, para ver alertas.
+	\end{itemize}
+	\note{Intervención 5. Para probar el sistema cargamos datos de ejemplo: 24 productos y 34 ventas durante noviembre. El script respeta el orden de las llaves foráneas y va dentro de una transacción, que se deshace completa si falla una fila. Las ventas se insertan sin folio ni total, porque eso lo asigna la base. Dejamos un producto agotado y otros con pocas piezas para que el dashboard tenga alertas que mostrar, y al confirmar la carga ya sale la alerta de la calculadora científica.}
+\end{frame}
+
+\begin{frame}{Pruebas y despliegue}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\textbf{29 pruebas automáticas}
+			\begin{itemize}
+				\item Disparadores: precios, totales, stock, cancelación, ajuste y borrado.
+				\item Funciones y vistas con resultados calculados a mano.
+				\item Restricciones, folio y datos que no se capturan a mano.
+				\item Dentro de una transacción con ROLLBACK.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\textbf{Despliegue}
+			\begin{itemize}
+				\item Desarrollo: \texttt{docker compose up -d}
+				\item Carga los scripts en orden al iniciar.
+				\item En la nube: PostgreSQL en Neon y dashboard en Streamlit Community Cloud.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+	\note{Intervención 5. Para comprobar que todo funciona el equipo escribió 29 pruebas automáticas en SQL. Prueban cada disparador, incluida la cancelación de una venta que agotaría el producto, cada función y vista con resultados calculados a mano, las restricciones de integridad y el folio VENT, incluido el paso de VENT-999 a VENT-1000. Corren dentro de una transacción que se deshace al final, así que se pueden ejecutar sobre la base real sin modificarla. Las 29 pasan. Para desarrollo basta con Docker Compose: un solo comando levanta PostgreSQL con los scripts cargados en orden y el dashboard. Para el cliente lo publicamos en la nube, con la base en Neon, un PostgreSQL administrado, y el dashboard en Streamlit Community Cloud. El checklist completo está en el documento. Le paso la palabra a mi compañero, que les mostrará el dashboard.}
+\end{frame}
+
+% ======================================================================
+% Intervención 6 (Basilio Illescas Andrés): dashboard y cierre
+% ======================================================================
+
+\begin{frame}{Dashboard}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\textbf{Arquitectura}
+			\begin{itemize}
+				\item PostgreSQL 16 con toda la lógica.
+				\item Python, Streamlit y Altair para la interfaz.
+				\item Se abre desde cualquier navegador.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\textbf{Contenido}
+			\begin{itemize}
+				\item Indicadores del periodo elegido.
+				\item Ingresos por día contra ganancia real.
+				\item Top 10 de productos más vendidos.
+				\item Productos agotados o con bajo stock.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+	\vspace{5mm}
+	\centering\textbf{Demostración en vivo}
+	\note{Intervención 6. El dashboard está hecho en Python con Streamlit y toma sus cifras de las vistas y funciones de la base. Les muestro en vivo. Arriba están el filtro de periodo y los indicadores. En la gráfica de ingresos cada día tiene dos barras, lo vendido y la ganancia real, y se nota que las recargas venden mucho pero dejan poco margen. Abajo está el top 10, encabezado por las impresiones, y a la derecha las alertas: en rojo el producto agotado y en amarillo los que tienen menos de tres piezas. Si registro una venta ahora, al recargar la página el dashboard ya la muestra.}
+\end{frame}
+
+\begin{frame}{Conclusiones}
+	\begin{itemize}
+		\item Las reglas del negocio viven en la base y ninguna aplicación puede saltárselas.
+		\item Guardar el precio de cada venta mantiene correcta la ganancia histórica.
+		\item El dashboard no repite ningún cálculo de la base.
+		\item Las pruebas automáticas y Docker permiten instalar y verificar el sistema en minutos.
+	\end{itemize}
+	\vspace{5mm}
+	\centering\Large Gracias. ¿Preguntas?
+	\note{Intervención 6. Para cerrar, lo principal es que la base rechaza la venta de un producto agotado sin importar desde qué programa se haga. Como guarda el precio de cada venta, la ganancia de meses anteriores tampoco cambia si sube un precio. Muchas gracias por su atención, quedamos atentos a sus preguntas.}
+\end{frame}
+
+\end{document}
