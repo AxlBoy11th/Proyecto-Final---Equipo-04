@@ -631,8 +631,33 @@ streamlit run Dashboard/dashboard.py
 	% ==================================================
 	% 8. CONCLUSIONES
 	% ==================================================
-	
+
 	\section{Conclusiones}
+
+	\subsection*{Arzate Ríos Adrián Axel (disparador de stock, factura y funciones)}
+
+	Lo que más tiempo me llevó fue la frase ``si el valor llega a cero, abortar la transacción''. Se puede leer como prohibir que el stock quede en cero o como prohibir que quede negativo, y con cada lectura se aceptan ventas distintas. Elegimos la literal y la dejamos escrita en el documento. Tuve que mover la alerta a un disparador diferido porque al principio salía con cada artículo, aunque la venta todavía se pudiera cancelar después. También aprendí que PostgreSQL ejecuta los \texttt{BEFORE} en orden alfabético; se resolvió nombrando el disparador de stock para que corra antes que el del total.
+
+	\subsection*{García Olvera José Ignacio (creación de la base, vistas e índices)}
+
+	Pensé que una llave foránea bastaba para el requerimiento de ``al menos un email'', pero la llave obliga a que cada correo tenga cliente, no a que cada cliente tenga correo. Lo resolví con disparadores de restricción diferidos, que no conocía. Con el folio me pasó algo parecido, porque el \texttt{lpad} que usaba recortaba el número a tres dígitos y desde la venta 1000 se habría repetido \texttt{VENT-100}. En los índices tuve que justificar cada uno, y revisando la llave primaria de INCLUYE vi que no servía para buscar por venta.
+
+	\subsection*{Ferrer Cordero José Manuel (generación y carga de datos)}
+
+	Los datos de prueba me costaron más de lo que pensé. Con el disparador de stock activo, cualquier venta que dejara un producto en cero tumbaba toda la carga, así que llevé la cuenta del inventario de cada producto a lo largo de las 34 ventas. El orden de los \texttt{INSERT} lo deciden las llaves foráneas. Dejé a propósito un producto agotado y otros con una o dos piezas para que el panel de alertas tuviera qué mostrar en la demostración.
+
+	\subsection*{Basilio Illescas Andrés (dashboard y despliegue)}
+
+	Decidí que el dashboard no hiciera cuentas. Si sumaba las ventas en Python, la fórmula quedaría repetida y podía terminar diciendo algo distinto que la función de la base. Así quedó en un archivo de poco más de cien líneas. Lo que más batallé fue la gráfica por día, porque Altair acomodaba las barras en orden alfabético y la ganancia salía antes que el monto. Al ver las dos cifras juntas se nota que las recargas dejan muy poco margen. Para el despliegue con Docker, los scripts tienen un número al frente porque PostgreSQL los ejecuta en orden alfabético y solo cuando el volumen está vacío.
+
+	\subsection*{Cruz Macedo Samuel Santiago (pruebas y checklist de despliegue)}
+
+	Para escribir las pruebas calculé a mano cada resultado antes de correrlas, por ejemplo que al cambiar un renglón de 4 a 1 pieza el total de la venta pasara de 89 a 29. Al meterlas en una transacción con \texttt{ROLLBACK} se pueden correr sobre la base con datos sin modificarla. Lo complicado fue que la secuencia del folio no se deshace con el \texttt{ROLLBACK}, y tuve que guardarla al inicio y regresarla al final para no dejar huecos en las ventas reales. El checklist lo seguí paso a paso desde un volumen vacío.
+
+	\subsection*{Díaz Díaz Mario (documentación e integración)}
+
+	Me tocó unificar el formato y los términos de las secciones. Encontré inconsistencias que nadie había notado: el script de datos y el documento numeraban distinto los tipos de producto, y el texto decía una cosa sobre el formato de \textit{num\_venta} y el script de creación otra. Las corregimos antes de la entrega, aunque eso significó tocar archivos que otros ya daban por terminados. En la presentación mostramos el sistema en vivo para explicar decisiones como la del stock en cero.
+
 	
 	
 \end{document}
