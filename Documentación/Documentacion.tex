@@ -514,17 +514,120 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 	% ==================================================
 	% 6. MATRIZ DE PRUEBAS
 	% ==================================================
-	
-	\section{Matriz de pruebas}
-	
-	
+
+	\section{Matriz de pruebas}\label{sec:pruebas}
+
+	Las pruebas están en \texttt{Scripts/pruebas\_proyecto\_papeleria.sql}. Corren dentro de una transacción que termina en \texttt{ROLLBACK}, así que se pueden ejecutar sobre la base ya cargada sin modificarla. Crean sus propios datos (un cliente, dos productos y dos ventas con fechas de 2030), de modo que no dependen de los datos de prueba. Cada caso valida su resultado con \texttt{ASSERT} e imprime su clave cuando pasa. La alerta de stock bajo es un \texttt{WARNING} y no se puede revisar con \texttt{ASSERT}; se comprueba en la salida de la carga de datos (D01). Si alguno falla, psql se detiene en ese caso y muestra cuál condición no se cumplió.
+
+	\begin{lstlisting}
+psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
+	\end{lstlisting}
+
+	Las pruebas P01 a P17 son de integración: ejercitan disparadores, funciones y vistas juntos, como lo haría una venta real. P18 a P29 son unitarias sobre restricciones, el folio y los datos que no se deben capturar a mano. D01 a D03 se revisaron a mano al desplegar con Docker Compose. Todas se ejecutaron el 29 de noviembre de 2026 sobre PostgreSQL 16.
+
+	{\small
+	\begin{longtable}{p{0.9cm} p{3.4cm} p{4.2cm} p{5.1cm} p{1.7cm}}
+		\toprule
+		\textbf{Clave} & \textbf{Caso} & \textbf{Entrada} & \textbf{Resultado esperado} & \textbf{Estado} \\
+		\midrule
+		\endhead
+		P01 & Precios copiados del producto & Renglón de 4 piezas enviado con precio y costo de 1 & Se guardan precio 20 y costo 12, los del producto & Aprobada \\
+		P02 & Total por artículo & Mismo renglón & total\_por\_articulo = 80 & Aprobada \\
+		P03 & Descuento de stock & Mismo renglón sobre stock 10 & Stock queda en 6 & Aprobada \\
+		P04 & Total de la venta & Segundo renglón de 1 pieza a \$9 & total\_venta = 89 & Aprobada \\
+		P05 & Venta que deja el stock en cero & 2 piezas de un producto con 2 & Excepción, la venta se aborta, stock y renglones sin cambio & Aprobada \\
+		P06 & Venta mayor al stock & 50 piezas de un producto con 6 & Excepción, stock sin cambio & Aprobada \\
+		P07 & Productos con menos de 3 piezas & fn\_productos\_\allowbreak stock\_bajo() & Aparece el producto con 2 piezas y no el que tiene 6 & Aprobada \\
+		P08 & Cambio de cantidad & UPDATE de 4 a 1 pieza & Regresan 3 piezas al stock, total\_venta = 29 & Aprobada \\
+		P09 & Quitar un artículo & DELETE de un renglón & La pieza regresa al stock, total\_venta = 20 & Aprobada \\
+		P10 & Ventas de una fecha & fn\_ventas\_periodo('2030-01-15') & Vendido 20, ganancia 8 & Aprobada \\
+		P11 & Ventas de un periodo & fn\_ventas\_periodo('2030-01-15', '2030-01-16') & Vendido 60, ganancia 24 & Aprobada \\
+		P12 & Periodo sin ventas & Febrero de 2030 & Vendido 0, ganancia 0 & Aprobada \\
+		P13 & Utilidad de un producto & fn\_utilidad\_producto\allowbreak('999000000001') & 8 (20 menos 12) & Aprobada \\
+		P14 & Código de barras inexistente & fn\_utilidad\_producto\allowbreak('000000000000') & Excepción ``No hay ningún producto...'' & Aprobada \\
+		P15 & Vista de factura & Folio de la venta 9002 & Un renglón, total 40 y correo del cliente & Aprobada \\
+		P16 & Vista de ventas por día & 16 de enero de 2030 y suma total & Ganancia 16, la suma coincide con fn\_ventas\_periodo & Aprobada \\
+		P17 & Top 10 de productos & vista\_top\_productos & A lo más 10 filas, el primero es el más vendido & Aprobada \\
+		P18 & Stock negativo & UPDATE stock = -1 & Violación de CHECK & Aprobada \\
+		P19 & Tipo de producto inválido & tipo\_producto = 5 & Violación de CHECK & Aprobada \\
+		P20 & Folio a mano & INSERT con num\_venta 'VENTA-1' y UPDATE del folio & Se guarda un folio VENT- de la secuencia, el UPDATE da excepción y ninguna venta queda fuera del formato & Aprobada \\
+		P21 & RFC repetido & Cliente nuevo con un RFC existente & Violación de UNIQUE & Aprobada \\
+		P22 & Cliente inexistente & Venta con id\_cliente 123456 & Violación de llave foránea & Aprobada \\
+		P23 & Cliente sin correo & Cliente nuevo sin correos y SET CONSTRAINTS ALL IMMEDIATE & Excepción ``El cliente 9003 tiene que tener al menos un correo'' & Aprobada \\
+		P24 & Proveedor sin teléfono & Proveedor nuevo sin teléfonos & Excepción ``El proveedor 9001 tiene que tener al menos un teléfono'' & Aprobada \\
+		P25 & Borrar el último correo & DELETE del único correo del cliente 9001 & Excepción, el correo no se borra & Aprobada \\
+		P26 & Folio de la venta & Venta sin num\_venta con la secuencia en 41 y en 999 & Se generan VENT-042 y VENT-1000, y la secuencia regresa a su valor & Aprobada \\
+		P27 & Total capturado a mano & UPDATE total\_venta = 99999 & Excepción, el total no cambia & Aprobada \\
+		P28 & Precio alterado & UPDATE de precio y costo a 0.01 en un renglón vendido & Se conservan 20 y 12, total\_venta sigue en 20 & Aprobada \\
+		P29 & Cambio de producto & UPDATE de id\_producto en un renglón & Excepción ``No se puede cambiar el producto...'' & Aprobada \\
+		D01 & Carga inicial & docker compose up -d con el volumen vacío & Los tres scripts corren sin errores y al confirmar los datos sale la alerta de la calculadora (quedan 2) & Aprobada \\
+		D02 & Pruebas en el contenedor & Script de pruebas dentro del contenedor & 29 casos aprobados & Aprobada \\
+		D03 & Dashboard & http://localhost:8501 & Indicadores (\$6,437.00 vendidos y \$2,263.00 de ganancia), dos gráficas y la lista con 4 alertas & Aprobada \\
+		\bottomrule
+	\end{longtable}
+	}
+
+
 	% ==================================================
 	% 7. CHECKLIST DE DESPLIEGUE
 	% ==================================================
-	
+
 	\section{Checklist de despliegue}
-	
-	
+
+	\subsection*{Con Docker Compose (recomendado)}
+
+	\begin{enumerate}[label=$\square$]
+		\item Instalar Git y Docker con el complemento Compose (Docker Desktop en Windows o macOS, Docker Engine en Linux).
+		\item Revisar que los puertos 5432 y 8501 estén libres. Si ya hay un PostgreSQL local en el 5432, cambiar en \texttt{docker-compose.yml} la línea \texttt{"127.0.0.1:5432:5432"} por \texttt{"127.0.0.1:5433:5432"}. La base solo escucha en la propia máquina, aunque el servidor tenga una dirección pública.
+		\item Clonar el repositorio y entrar a la carpeta:
+\begin{lstlisting}[language=bash,numbers=none]
+git clone https://github.com/AxlBoy11th/Proyecto-Final---Equipo-04.git
+cd Proyecto-Final---Equipo-04
+\end{lstlisting}
+		\item Opcional: definir una contraseña propia para la base. Si no se define, se usa \texttt{papeleria}.
+\begin{lstlisting}[language=bash,numbers=none]
+export POSTGRES_PASSWORD=una_contrasena_segura
+\end{lstlisting}
+		\item Levantar los servicios. La primera vez descarga las imágenes de PostgreSQL y Python e instala las dependencias del dashboard, lo que tarda unos minutos.
+\begin{lstlisting}[language=bash,numbers=none]
+docker compose up -d
+\end{lstlisting}
+		\item Comprobar que la carga terminó sin errores. Deben aparecer la alerta de stock de la calculadora científica y el mensaje \texttt{database system is ready to accept connections}.
+\begin{lstlisting}[language=bash,numbers=none]
+docker compose logs base_de_datos
+\end{lstlisting}
+		\item Correr las pruebas. Deben salir 29 líneas terminadas en OK.
+\begin{lstlisting}[language=bash,numbers=none]
+docker compose exec base_de_datos psql -U papeleria -d papeleria \
+  -v ON_ERROR_STOP=1 -f /pruebas/pruebas_proyecto_papeleria.sql
+\end{lstlisting}
+		\item Abrir \url{http://localhost:8501} en el navegador y revisar que se vean los indicadores, las dos gráficas y la lista de alertas.
+		\item Para volver a cargar la base desde cero (por ejemplo, después de cambiar un script), borrar el volumen y levantar de nuevo. Los scripts de inicio solo se ejecutan cuando el volumen está vacío.
+\begin{lstlisting}[language=bash,numbers=none]
+docker compose down -v
+docker compose up -d
+\end{lstlisting}
+	\end{enumerate}
+
+	\subsection*{Sin Docker}
+
+	\begin{enumerate}[label=$\square$]
+		\item Instalar PostgreSQL 16 o posterior y Python 3.10 o posterior.
+		\item Crear la base y cargar los scripts en orden:
+\begin{lstlisting}[language=bash,numbers=none]
+psql -v ON_ERROR_STOP=1 -d postgres -f Scripts/ddl_proyecto_papeleria.sql
+psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/programacion_proyecto_papeleria.sql
+psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/dml_proyecto_papeleria.sql
+psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
+\end{lstlisting}
+		\item Instalar las dependencias del dashboard, indicar la conexión y arrancarlo:
+\begin{lstlisting}[language=bash,numbers=none]
+pip install -r Dashboard/requirements.txt
+export PGHOST=localhost PGDATABASE=papeleria PGUSER=postgres PGPASSWORD=...
+streamlit run Dashboard/dashboard.py
+\end{lstlisting}
+	\end{enumerate}
+
 	% ==================================================
 	% 8. CONCLUSIONES
 	% ==================================================
