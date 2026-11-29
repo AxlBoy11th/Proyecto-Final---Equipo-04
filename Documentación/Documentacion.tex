@@ -28,6 +28,7 @@
 \usepackage{hyperref}
 \usepackage[normalem]{ulem}
 \usepackage{listings}
+\usepackage{longtable}
 \setlength{\emergencystretch}{2em}
 
 \setlength{\parindent}{0in}
@@ -56,7 +57,11 @@
 	breaklines=true,
 	frame=single,
 	showstringspaces=false,
-	tabsize=4
+	tabsize=4,
+	extendedchars=true,
+	literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+		{Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+		{ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1
 }
 
 % Encabezado y pie de página
@@ -169,20 +174,66 @@
 	% ==================================================
 	
 	\section{Introducción}
-	
-	
+
+	\subsection*{Análisis del problema}
+
+	Una cadena de papelerías vende regalos, artículos de papelería, impresiones y recargas telefónicas. Hoy no tiene en un solo lugar los datos de sus proveedores, sus clientes, su inventario y sus ventas, y quiere un sistema que además de guardarlos haga cumplir varias reglas del negocio. Al revisar los requerimientos encontramos dos tipos de pedidos. Unos son de almacenamiento: qué datos guardar de cada proveedor, cliente, producto y venta. Los otros son de comportamiento y le tocan a la base de datos misma: descontar el stock con cada venta y cancelarla si el producto se agota, avisar cuando quedan menos de tres piezas, mantener los totales, generar el folio \texttt{VENT-001} y calcular la ganancia de un día o de un periodo.
+
+	\subsection*{Objetivos}
+
+	El objetivo general es entregar a la cadena una base de datos en PostgreSQL normalizada y consistente, junto con un dashboard para consultar sus ventas. Los objetivos particulares son:
+
+	\begin{itemize}
+		\item Diseñar el modelo entidad relación y el modelo relacional, y normalizarlo hasta la forma normal de Boyce Codd.
+		\item Programar en PL/pgSQL las reglas del negocio: stock, alerta, totales, folio, factura, ventas por periodo, stock bajo y utilidad.
+		\item Construir un dashboard con los ingresos por día contra la ganancia real, el top 10 de productos y los productos agotados o por agotarse.
+		\item Probar cada regla con pruebas automáticas y dejar el sistema listo para instalarse en otra computadora o en la nube.
+	\end{itemize}
+
+	\subsection*{Solución propuesta}
+
+	La solución tiene dos partes. La primera es el diseño: el modelo entidad relación en Draw.io, el modelo relacional en ER/Studio, el análisis de dependencias funcionales y la normalización, con las dos excepciones que se explican en la sección \ref{sec:diseno}. Con ese diseño escribimos cuatro scripts de SQL: creación de la base y las tablas, programación (disparadores, funciones, vistas e índices), datos de prueba y pruebas automáticas. La segunda parte es un dashboard en Python con Streamlit que toma sus cifras de las vistas y funciones de la base, por lo que las reglas del negocio están escritas una sola vez. Para desarrollo se levanta todo con Docker Compose, y para el cliente la base y el dashboard se publican en dos servicios en la nube.
+
+
 	% ==================================================
 	% 2. PLAN DE TRABAJO
 	% ==================================================
-	
+
 	\section{Plan de trabajo}
-	
+
+	Las fases siguieron el orden del diseño de una base de datos, y cada una partió de lo que dejó la anterior. Trabajamos sobre el repositorio de GitHub del equipo y la documentación se redactó en Overleaf.
+
+	\begin{longtable}{p{2.6cm} p{5.2cm} p{8.2cm}}
+		\toprule
+		\textbf{Fecha} & \textbf{Actividad} & \textbf{Resultado} \\
+		\midrule
+		\endhead
+		25 de noviembre & Análisis de requerimientos y primer MER & Lista de entidades, atributos y relaciones; primera versión del diagrama en Draw.io. \\
+		26 de noviembre & Estructura del documento & Portada y esqueleto del documento en LaTeX. \\
+		28 de noviembre & Modelo relacional, correcciones al MER, dependencias funcionales y normalización & MR en ER/Studio, diagrama de dependencias y sección de diseño de este documento. \\
+		28 de noviembre & Script de creación y datos iniciales & Tablas, restricciones, disparadores de totales y primeros datos de prueba. \\
+		29 de noviembre & Programación en la base, datos para el dashboard, pruebas y despliegue & Disparadores de stock, alerta, folio y correos obligatorios, vistas, funciones, índices, 34 ventas de prueba, 29 pruebas automáticas, dashboard y archivo de Docker Compose. \\
+		30 de noviembre & Integración y entrega & Documento final, presentación y ensayo de la exposición. \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection*{Participación de cada integrante}
+
+	\begin{itemize}
+		\item \textbf{Arzate Ríos Adrián Axel}: análisis de los requerimientos y primera versión del MER; disparador de stock con la cancelación de la venta y la alerta al confirmar; vista de factura y funciones de ventas por periodo, stock bajo y utilidad; presentación.
+		\item \textbf{Basilio Illescas Andrés}: segunda versión del modelo relacional y correcciones al MER; normalización y sección de diseño de este documento; dashboard y despliegue con Docker Compose.
+		\item \textbf{Cruz Macedo Samuel Santiago}: diagrama de dependencias funcionales; script de pruebas; matriz de pruebas y checklist de despliegue.
+		\item \textbf{Díaz Díaz Mario}: portada y estructura del documento; introducción, plan de trabajo, implementación y aplicación; integración y compilación final.
+		\item \textbf{Ferrer Cordero José Manuel}: script de datos de prueba y su ampliación para el dashboard.
+		\item \textbf{García Olvera José Ignacio}: script de creación de la base y las tablas; disparadores de totales, del folio de la venta y de correos y teléfonos obligatorios; vistas del dashboard e índices.
+	\end{itemize}
+
 	
 	% ==================================================
 	% 3. DISEÑO
 	% ==================================================
 	
-	\section{Diseño}
+	\section{Diseño}\label{sec:diseno}
 
 	\subsection{Modelo entidad relación}
 
@@ -284,8 +335,8 @@
 
 	\begin{itemize}
 		\item Llaves únicas: \textit{codigo\_barras} en PRODUCTO, \textit{rfc} en CLIENTE y \textit{num\_venta} en VENTA.
-		\item Restricciones \texttt{CHECK}: \textit{num\_venta} con formato \texttt{VENT-}; \textit{stock}, \textit{precio\_compra}, \textit{precio\_venta}, \textit{precio\_unitario}, \textit{costo\_unitario} y los dos totales mayores o iguales a cero; \textit{cantidad} mayor que cero; \textit{tipo\_producto} con uno de los valores 1, 2, 3 o 4.
-		\item \texttt{DEFAULT 0} en \textit{total\_por\_articulo} y \textit{total\_venta}, porque la venta se inserta antes que sus renglones y los totales se van acumulando.
+		\item Restricciones \texttt{CHECK}: \textit{num\_venta} con formato \texttt{VENT-}; \textit{stock} y \textit{total\_venta} mayores o iguales a cero, porque un producto agotado tiene stock cero y una venta vale cero mientras no tiene artículos; \textit{precio\_compra}, \textit{precio\_venta}, \textit{precio\_unitario}, \textit{costo\_unitario}, \textit{cantidad} y \textit{total\_por\_articulo} mayores que cero, porque un precio de cero sería un error de captura y dejaría sin sentido la utilidad y la ganancia; \textit{tipo\_producto} con uno de los valores 1, 2, 3 o 4. Para el tipo bastó un \texttt{CHECK} y no una tabla catálogo, porque los cuatro subtipos son fijos, no tienen atributos propios y agregar uno nuevo implicaría cambiar también los requerimientos.
+		\item \texttt{DEFAULT 0} en \textit{total\_venta}, porque la venta se inserta antes que sus renglones y el total se va acumulando. El folio \textit{num\_venta} no tiene valor por omisión: lo asigna un disparador (sección \ref{sec:folio}). \textit{total\_por\_articulo} no necesita valor por omisión, ya que el disparador lo calcula antes de guardar cada renglón.
 	\end{itemize}
 
 	\subsection{Decisiones para la implementación}\label{sec:decisiones}
@@ -298,7 +349,7 @@
 
 	\subsubsection*{Nombres de columna}
 
-	Las marcas (UK), (CK) y (C) que el diagrama agrega a algunos nombres no pasan al script. En PostgreSQL, un identificador sin comillas solo admite letras, dígitos, guion bajo y signo de dólar, y debe empezar con letra o guion bajo. Un nombre como \texttt{num\_venta (UK)} solo sería válido entre comillas dobles, y entonces habría que escribirlo citado en cada consulta, vista y disparador\footnote{\url{https://www.postgresql.org/docs/current/sql-syntax-lexical.html\#SQL-SYNTAX-IDENTIFIERS}}. Por eso todas las columnas se escriben en minúsculas y en \textit{snake\_case}, sin espacios ni paréntesis.
+	Las marcas (UK), (CK) y (C) que el diagrama agrega a algunos nombres no pasan al script. En PostgreSQL, un identificador sin comillas solo admite letras, dígitos, guion bajo y signo de dólar, y debe empezar con letra o guion bajo. Un nombre como \texttt{num\_venta (UK)} solo sería válido entre comillas dobles, y entonces habría que escribirlo citado en cada consulta, vista y disparador\footnote{\url{https://www.postgresql.org/docs/current/sql-syntax-lexical.html\#SQL-SYNTAX-IDENTIFIERS}}. Por eso todas las columnas se escriben en minúsculas y en \textit{snake\_case}, sin espacios ni paréntesis. Con las restricciones pasa algo parecido: ER/Studio genera nombres como \texttt{PK1} o \texttt{cliente\_rfc\_uk}, y en el script se usan sufijos uniformes (\texttt{\_pk}, \texttt{\_uq}, \texttt{\_ck} y \texttt{\_fk}), que son los que aparecen en los mensajes de error.
 
 	\subsubsection*{Formato de \textit{num\_venta}}
 
