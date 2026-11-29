@@ -553,7 +553,7 @@ Lineage_Stream_Display_ID,Lineage_Stream_ID,Submodel_ID,DesiredRoutingStyle,Pare
 SmallString
 String_Id,Data,Overflow,ConstantString,Row_Time_Stamp
 113,precio_unitario (CK),0,0,0
-114,costo_unitario >= 0,0,0,0
+114,costo_unitario > 0,0,0,0
 1,Main,0,0,0
 115,costo_unitario (CK),0,0,0
 2,Diagram specific data dictionary.,0,0,0
@@ -635,14 +635,14 @@ String_Id,Data,Overflow,ConstantString,Row_Time_Stamp
 102,PK9,0,0,0
 103,PK10,0,0,0
 104,PK11,0,0,0
-105,precio_compra >= 0,0,0,0
-106,precio_venta >= 0,0,0,0
+105,precio_compra > 0,0,0,0
+106,precio_venta > 0,0,0,0
 107,stock >= 0,0,0,0
 108,"tipo_producto IN (1, 2, 3, 4)",0,0,0
 109,cantidad > 0,0,0,0
 110,0,0,0,0
-111,total_por_articulo >= 0,0,0,0
-112,precio_unitario >= 0,0,0,0
+111,total_por_articulo > 0,0,0,0
+112,precio_unitario > 0,0,0,0
 
 LargeString
 String_Id,Data,Row_Time_Stamp
