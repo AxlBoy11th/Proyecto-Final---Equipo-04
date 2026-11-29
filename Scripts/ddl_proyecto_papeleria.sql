@@ -118,6 +118,10 @@ begin
 end;
 $$ language plpgsql;
 
+create trigger trg_total_por_articulo
+before insert or update on incluye
+for each row execute function fn_total_por_articulo(); 
+
 -- =====================================================================
 -- Trigger 2: total de la venta en VENTA
 -- =====================================================================
@@ -127,10 +131,6 @@ $$ language plpgsql;
 -- Es AFTER porque la suma debe tomar en cuenta el renglón que ya se
 -- guardó (o que ya se borró).
 -- No suma ni resta solo lo que cambió, recalcula el total completo.
-
-create trigger trg_total_por_articulo
-before insert or update on incluye
-for each row execute function fn_total_por_articulo(); 
 
 create or replace function fn_total_venta()
 returns trigger as $$
