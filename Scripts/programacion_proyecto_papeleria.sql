@@ -328,3 +328,34 @@ begin
   return utilidad;
 end;
 $$ language plpgsql stable;
+
+-- 11. Vistas que usa el dashboard
+
+-- monto vendido y ganancia de cada día
+create or replace view vista_ventas_por_dia as
+select venta.fecha_venta,
+       sum(incluye.total_por_articulo) as monto_vendido,
+       sum(incluye.cantidad * (incluye.precio_unitario - incluye.costo_unitario)) as ganancia
+  from venta
+  join incluye on incluye.id_venta = venta.id_venta
+ group by venta.fecha_venta;
+
+-- los 10 productos con más piezas vendidas
+create or replace view vista_top_productos as
+select producto.nombre_producto,
+       sum(incluye.cantidad) as piezas_vendidas,
+       sum(incluye.total_por_articulo) as monto_vendido
+  from incluye
+  join producto on producto.id_producto = incluye.id_producto
+ group by producto.id_producto, producto.nombre_producto
+ order by piezas_vendidas desc, producto.nombre_producto
+ limit 10;
+
+-- 12. Índices
+-- La llave primaria de incluye empieza con id_producto, entonces no ayuda a
+-- buscar por id_venta, que es lo que hace trg_total_venta en cada insert.
+create index incluye_id_venta_idx on incluye (id_venta);
+
+-- fn_ventas_periodo busca por rango de fechas y la vista de ventas agrupa
+-- por día. Es b-tree porque es el que sirve para rangos.
+create index venta_fecha_venta_idx on venta (fecha_venta);
