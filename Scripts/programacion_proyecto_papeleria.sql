@@ -70,3 +70,66 @@ $$ language plpgsql;
 create trigger trg_total_venta
 after insert or update or delete on incluye
 for each row execute function fn_total_venta();
+
+-- 3. Al menos un correo por cliente y un teléfono por proveedor
+-- Son constraint triggers diferidos, se revisan hasta el commit. Así se
+-- puede insertar el cliente y después sus correos en la misma transacción.
+-- También revisan que no se borre el último correo o teléfono.
+
+create or replace function fn_cliente_con_correo()
+returns trigger as $$
+declare
+  cliente_revisado numeric(10,0);
+begin
+  if tg_table_name = 'cliente' then
+    cliente_revisado := new.id_cliente;
+  else
+    cliente_revisado := old.id_cliente;
+  end if;
+
+  if exists (select 1 from cliente where id_cliente = cliente_revisado)
+     and not exists (select 1 from email_cliente where id_cliente = cliente_revisado) then
+    raise exception 'El cliente % tiene que tener al menos un correo', cliente_revisado;
+  end if;
+  return null;
+end;
+$$ language plpgsql;
+
+create constraint trigger trg_cliente_con_correo
+after insert on cliente
+deferrable initially deferred
+for each row execute function fn_cliente_con_correo();
+
+create constraint trigger trg_correo_de_cliente
+after update or delete on email_cliente
+deferrable initially deferred
+for each row execute function fn_cliente_con_correo();
+
+create or replace function fn_proveedor_con_telefono()
+returns trigger as $$
+declare
+  proveedor_revisado numeric(10,0);
+begin
+  if tg_table_name = 'proveedor' then
+    proveedor_revisado := new.id_proveedor;
+  else
+    proveedor_revisado := old.id_proveedor;
+  end if;
+
+  if exists (select 1 from proveedor where id_proveedor = proveedor_revisado)
+     and not exists (select 1 from telefono_proveedor where id_proveedor = proveedor_revisado) then
+    raise exception 'El proveedor % tiene que tener al menos un teléfono', proveedor_revisado;
+  end if;
+  return null;
+end;
+$$ language plpgsql;
+
+create constraint trigger trg_proveedor_con_telefono
+after insert on proveedor
+deferrable initially deferred
+for each row execute function fn_proveedor_con_telefono();
+
+create constraint trigger trg_telefono_de_proveedor
+after update or delete on telefono_proveedor
+deferrable initially deferred
+for each row execute function fn_proveedor_con_telefono();
