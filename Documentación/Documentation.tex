@@ -491,7 +491,7 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 
 	The system has a client server architecture with three pieces. PostgreSQL 16 stores the data and all the business logic: triggers, functions and views. The dashboard is a Python 3.12 application built with Streamlit. It connects to the database with the psycopg library, queries the views and functions, and draws the charts with Altair. The user opens the dashboard from any browser on port 8501, with nothing to install.
 
-	The dashboard does not calculate totals or profits. Its figures come from \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} and \texttt{fn\_productos\_stock\_bajo}, and the only thing it reads straight from a table is the number of sales in the period. It reloads on every visit and shows the current state of the database. The connection settings come from the standard PostgreSQL environment variables (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), and pointing the dashboard at another server takes no code changes. For development and testing, the two pieces run in Docker containers defined in \texttt{docker-compose.yml}. For the client they are published as two remote services: the database on Neon, a managed PostgreSQL service, and the dashboard on Streamlit Community Cloud, with an encrypted connection between them. The code is in \texttt{Dashboard/dashboard.py}.
+	The dashboard does not calculate totals or profits. Its figures come from \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} and \texttt{fn\_productos\_stock\_bajo}, and the only thing it reads straight from a table is the number of sales in the period. It reloads on every visit and shows the current state of the database. The connection settings come from the standard PostgreSQL environment variables (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), and pointing the dashboard at another server takes no code changes. For development and testing, the two pieces run in Docker containers defined in \texttt{docker-compose.yml}. For the client they are published as two remote services: the database on Neon, a managed PostgreSQL service, and the dashboard on Streamlit Community Cloud, at \url{https://papeleria-equipo04.streamlit.app}, with an encrypted connection between them. The code is in \texttt{Dashboard/dashboard.py}.
 
 	\subsection{Indicators and period filter}
 
@@ -522,7 +522,7 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 	\end{lstlisting}
 
-	Tests P01 to P17 are integration tests: they exercise triggers, functions and views together, the way a real sale would. P18 to P29 are unit tests on constraints, the sale number and the data that must not be typed by hand. We checked D01 to D03 by hand when deploying with Docker Compose. All of them were run on November 29, 2026 on PostgreSQL 16.
+	Tests P01 to P17 are integration tests: they exercise triggers, functions and views together, the way a real sale would. P18 to P29 are unit tests on constraints, the sale number and the data that must not be typed by hand. We checked D01 to D03 by hand when deploying with Docker Compose, and D04 when publishing on Neon and Streamlit Community Cloud. All of them were run on November 29, 2026 on PostgreSQL 16.
 
 	{\small
 	\begin{longtable}{p{0.9cm} p{3.4cm} p{4.2cm} p{5.1cm} p{1.7cm}}
@@ -562,6 +562,7 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 		D01 & Initial load & docker compose up -d with an empty volume & The three scripts run without errors and the calculator alert appears when the data is committed (2 left) & Passed \\
 		D02 & Tests in the container & Test script inside the container & 29 cases passed & Passed \\
 		D03 & Dashboard & http://localhost:8501 & Indicators (\$6,437.00 sold and \$2,263.00 profit), two charts and the list with 4 alerts & Passed \\
+		D04 & Dashboard in the cloud & https://papeleria-equipo04.streamlit.app with the database on Neon & The same indicators, charts and alerts as D03 & Passed \\
 		\bottomrule
 	\end{longtable}
 	}

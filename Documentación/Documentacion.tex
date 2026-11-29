@@ -492,7 +492,7 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 
 	El sistema tiene una arquitectura cliente servidor de tres piezas. PostgreSQL 16 guarda los datos y toda la lógica del negocio: disparadores, funciones y vistas. El dashboard es una aplicación en Python 3.12 con Streamlit que se conecta a la base con la biblioteca psycopg, consulta las vistas y funciones y arma las gráficas con Altair. El usuario abre el dashboard desde cualquier navegador en el puerto 8501, sin instalar nada.
 
-	El dashboard no calcula totales ni ganancias. Las cifras salen de \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} y \texttt{fn\_productos\_stock\_bajo}, y lo único que consulta directo de una tabla es el número de ventas del periodo. Se recarga en cada visita y muestra el estado actual de la base. Los datos de conexión se toman de las variables de entorno estándar de PostgreSQL (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), y para apuntar el dashboard a otro servidor no hay que tocar el código. Para desarrollo y pruebas, las dos piezas corren en contenedores de Docker definidos en \texttt{docker-compose.yml}. Para el cliente se publican como dos servicios remotos: la base en Neon, un PostgreSQL administrado, y el dashboard en Streamlit Community Cloud, con la conexión cifrada entre ambos. El código está en \texttt{Dashboard/dashboard.py}.
+	El dashboard no calcula totales ni ganancias. Las cifras salen de \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} y \texttt{fn\_productos\_stock\_bajo}, y lo único que consulta directo de una tabla es el número de ventas del periodo. Se recarga en cada visita y muestra el estado actual de la base. Los datos de conexión se toman de las variables de entorno estándar de PostgreSQL (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), y para apuntar el dashboard a otro servidor no hay que tocar el código. Para desarrollo y pruebas, las dos piezas corren en contenedores de Docker definidos en \texttt{docker-compose.yml}. Para el cliente se publican como dos servicios remotos: la base en Neon, un PostgreSQL administrado, y el dashboard en Streamlit Community Cloud, en \url{https://papeleria-equipo04.streamlit.app}, con la conexión cifrada entre ambos. El código está en \texttt{Dashboard/dashboard.py}.
 
 	\subsection{Indicadores y filtro de periodo}
 
@@ -523,7 +523,7 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 	\end{lstlisting}
 
-	Las pruebas P01 a P17 son de integración: ejercitan disparadores, funciones y vistas juntos, como lo haría una venta real. P18 a P29 son unitarias sobre restricciones, el folio y los datos que no se deben capturar a mano. D01 a D03 se revisaron a mano al desplegar con Docker Compose. Todas se ejecutaron el 29 de noviembre de 2026 sobre PostgreSQL 16.
+	Las pruebas P01 a P17 son de integración: ejercitan disparadores, funciones y vistas juntos, como lo haría una venta real. P18 a P29 son unitarias sobre restricciones, el folio y los datos que no se deben capturar a mano. D01 a D03 se revisaron a mano al desplegar con Docker Compose, y D04 al publicar en Neon y Streamlit Community Cloud. Todas se ejecutaron el 29 de noviembre de 2026 sobre PostgreSQL 16.
 
 	{\small
 	\begin{longtable}{p{0.9cm} p{3.4cm} p{4.2cm} p{5.1cm} p{1.7cm}}
@@ -563,6 +563,7 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 		D01 & Carga inicial & docker compose up -d con el volumen vacío & Los tres scripts corren sin errores y al confirmar los datos sale la alerta de la calculadora (quedan 2) & Aprobada \\
 		D02 & Pruebas en el contenedor & Script de pruebas dentro del contenedor & 29 casos aprobados & Aprobada \\
 		D03 & Dashboard & http://localhost:8501 & Indicadores (\$6,437.00 vendidos y \$2,263.00 de ganancia), dos gráficas y la lista con 4 alertas & Aprobada \\
+		D04 & Dashboard en la nube & https://papeleria-equipo04.streamlit.app con la base en Neon & Los mismos indicadores, gráficas y alertas que D03 & Aprobada \\
 		\bottomrule
 	\end{longtable}
 	}

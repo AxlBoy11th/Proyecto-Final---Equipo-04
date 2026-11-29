@@ -22,4 +22,4 @@ Con Docker:
 docker compose up -d
 ```
 
-El dashboard queda en http://localhost:8501. Los pasos sin Docker están en el checklist de despliegue del documento.
+El dashboard queda en http://localhost:8501. La versión publicada está en https://papeleria-equipo04.streamlit.app, conectada a la base en Neon. Los pasos sin Docker están en el checklist de despliegue del documento.
