@@ -133,3 +133,98 @@ create constraint trigger trg_telefono_de_proveedor
 after update or delete on telefono_proveedor
 deferrable initially deferred
 for each row execute function fn_proveedor_con_telefono();
+
+-- 4. Trigger de stock
+-- Al vender un artículo copia los precios del producto al renglón de incluye
+-- y descuenta del stock lo vendido. Si el stock llegaría a 0 la venta se
+-- aborta.
+-- En un update solo descuenta la diferencia de piezas y deja los precios con
+-- los que se vendió. No se puede cambiar el producto de un renglón, para eso
+-- se borra y se agrega otro. En un delete regresa las piezas.
+-- Se llama trg_stock_incluye porque los triggers BEFORE corren en orden
+-- alfabético y este tiene que ir antes de trg_total_por_articulo.
+
+create or replace function fn_stock_incluye()
+returns trigger as $$
+declare
+  producto_vendido producto%rowtype;
+  cantidad_a_descontar integer;
+  stock_restante integer;
+begin
+  if tg_op = 'DELETE' then
+    update producto
+       set stock = stock + old.cantidad
+     where id_producto = old.id_producto;
+    return old;
+  end if;
+
+  if tg_op = 'UPDATE' and new.id_producto <> old.id_producto then
+    raise exception 'No se puede cambiar el producto de un renglón, hay que borrarlo y agregar el nuevo';
+  end if;
+
+  -- for update bloquea el producto hasta que termine la venta, por si
+  -- dos cajas venden lo mismo al mismo tiempo
+  select * into producto_vendido
+    from producto
+   where id_producto = new.id_producto
+     for update;
+
+  if not found then
+    raise exception 'No existe el producto con id %', new.id_producto;
+  end if;
+
+  if tg_op = 'INSERT' then
+    new.precio_unitario := producto_vendido.precio_venta;
+    new.costo_unitario := producto_vendido.precio_compra;
+    cantidad_a_descontar := new.cantidad;
+  else
+    new.precio_unitario := old.precio_unitario;
+    new.costo_unitario := old.costo_unitario;
+    cantidad_a_descontar := new.cantidad - old.cantidad;
+  end if;
+
+  stock_restante := producto_vendido.stock - cantidad_a_descontar;
+
+  if stock_restante <= 0 then
+    raise exception 'Venta cancelada: hay % pieza(s) de "%" y se piden %, el stock llegaría a %',
+      producto_vendido.stock, producto_vendido.nombre_producto,
+      cantidad_a_descontar, stock_restante;
+  end if;
+
+  update producto
+     set stock = stock_restante
+   where id_producto = new.id_producto;
+
+  return new;
+end;
+$$ language plpgsql;
+
+create trigger trg_stock_incluye
+before insert or update or delete on incluye
+for each row execute function fn_stock_incluye();
+
+-- 5. Alerta de stock bajo
+-- Va aparte y diferido para que el warning salga hasta el commit, cuando la
+-- venta ya se completó. Si la venta se aborta no sale ninguna alerta.
+
+create or replace function fn_alerta_stock()
+returns trigger as $$
+declare
+  producto_vendido producto%rowtype;
+begin
+  select * into producto_vendido
+    from producto
+   where id_producto = new.id_producto;
+
+  if producto_vendido.stock < 3 then
+    raise warning 'Alerta de stock: quedan % pieza(s) de "%" (código %)',
+      producto_vendido.stock, producto_vendido.nombre_producto, producto_vendido.codigo_barras;
+  end if;
+  return null;
+end;
+$$ language plpgsql;
+
+create constraint trigger trg_alerta_stock
+after insert or update on incluye
+deferrable initially deferred
+for each row execute function fn_alerta_stock();
