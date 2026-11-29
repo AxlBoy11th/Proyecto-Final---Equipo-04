@@ -1,5 +1,5 @@
 -- PROYECTO PAPELERIA - EQUIPO 4
--- Ejecutar despues del DDL, en tablas vacias.
+-- Ejecutar despues del DDL y del script de programacion, en tablas vacias.
 -- Tipo de producto: 1 regalo, 2 papeleria, 3 impresion, 4 recarga.
 -- Datos binarios de prueba para las fotografias.
 
@@ -26,7 +26,19 @@ INSERT INTO producto (id_producto, fecha_compra, codigo_barras, nombre_producto,
 (9,'2026-11-05','750100000009','Marcadores','Sharpie','Paquete de marcadores',40,75,30,decode('09','hex'),2),
 (10,'2026-11-05','750100000010','Tijeras escolares','Maped','Tijeras de punta redonda',15,30,35,decode('0A','hex'),2),
 (11,'2026-11-05','750100000011','Goma blanca','Pelikan','Goma escolar',4,8,1,decode('0B','hex'),2),
-(12,'2026-11-05','750100000012','Regla 30 cm','Maped','Regla de plastico',8,15,2,decode('0C','hex'),2);
+(12,'2026-11-05','750100000012','Regla 30 cm','Maped','Regla de plastico',8,15,2,decode('0C','hex'),2),
+(13,'2026-11-06','750100000013','Folder tamano carta','Oxford','Folder de carton',2,5,120,decode('0D','hex'),2),
+(14,'2026-11-06','750100000014','Pegamento en barra','Pritt','Lapiz adhesivo de 21 g',12,22,45,decode('0E','hex'),2),
+(15,'2026-11-06','750100000015','Colores 12 piezas','Prismacolor','Caja de lapices de colores',35,60,25,decode('0F','hex'),2),
+(16,'2026-11-07','750100000016','Calculadora cientifica','Casio','Calculadora de 240 funciones',180,290,6,decode('10','hex'),2),
+(17,'2026-11-07','750100000017','Paquete de papel bond','Copamex','Paquete de 500 hojas carta',85,120,20,decode('11','hex'),2),
+(18,'2026-11-07','750100000018','Tarjeta de felicitacion','Hallmark','Tarjeta con sobre',15,35,30,decode('12','hex'),1),
+(19,'2026-11-08','750100000019','Taza decorada','Decorart','Taza de ceramica con caja',60,110,10,decode('13','hex'),1),
+(20,'2026-11-08','750100000020','Recarga de 50','Telcel','Recarga telefonica',47,50,60,decode('14','hex'),4),
+(21,'2026-11-08','750100000021','Recarga de 200','Movistar','Recarga telefonica',190,200,30,decode('15','hex'),4),
+(22,'2026-11-08','750100000022','Cinta adhesiva','Scotch','Cinta transparente de 33 m',10,18,40,decode('16','hex'),2),
+(23,'2026-11-08','750100000023','Corrector liquido','BIC','Corrector de 20 ml',14,25,4,decode('17','hex'),2),
+(24,'2026-11-08','750100000024','Engrapadora','Swingline','Engrapadora de escritorio',55,95,8,decode('18','hex'),2);
 
 -- 3. Clientes
 INSERT INTO cliente (id_cliente, rfc, nombre_cliente, ap_paterno, ap_materno, estado, cp, colonia, numero, calle) VALUES
@@ -46,19 +58,76 @@ INSERT INTO email_cliente (id_cliente, email) VALUES
 
 -- 6. Relacion proveedor-producto
 INSERT INTO surte (id_proveedor, id_producto) VALUES
-(1,1),(1,2),(1,3),(2,1),(2,9),(2,10),(3,4),(3,5),(4,6),(4,7),(4,8),(5,5),(5,9),(5,10),(1,11),(2,12);
+(1,1),(1,2),(1,3),(2,1),(2,9),(2,10),(3,4),(3,5),(4,6),(4,7),(4,8),(5,5),(5,9),(5,10),(1,11),(2,12),
+(1,13),(2,14),(2,15),(5,16),(2,17),(3,18),(3,19),(4,20),(4,21),(1,22),(5,23),(5,24);
 
 -- 7. Ventas: num_venta se genera con venta_seq; total_venta inicia en cero.
 INSERT INTO venta (id_venta, fecha_venta, id_cliente) VALUES
-(1,'2026-11-10',1),(2,'2026-11-11',2),(3,'2026-11-12',3),(4,'2026-11-13',4),(5,'2026-11-14',5),(6,'2026-11-14',1);
+(1,'2026-11-10',1),(2,'2026-11-11',2),(3,'2026-11-12',3),(4,'2026-11-13',4),(5,'2026-11-14',5),(6,'2026-11-14',1),
+(7,'2026-11-15',5),
+(8,'2026-11-15',5),
+(9,'2026-11-16',1),
+(10,'2026-11-16',3),
+(11,'2026-11-17',4),
+(12,'2026-11-18',3),
+(13,'2026-11-18',3),
+(14,'2026-11-19',1),
+(15,'2026-11-19',3),
+(16,'2026-11-20',2),
+(17,'2026-11-20',2),
+(18,'2026-11-20',5),
+(19,'2026-11-21',3),
+(20,'2026-11-21',3),
+(21,'2026-11-22',4),
+(22,'2026-11-23',3),
+(23,'2026-11-24',2),
+(24,'2026-11-24',1),
+(25,'2026-11-24',2),
+(26,'2026-11-25',2),
+(27,'2026-11-25',4),
+(28,'2026-11-26',2),
+(29,'2026-11-26',5),
+(30,'2026-11-27',3),
+(31,'2026-11-27',1),
+(32,'2026-11-28',4),
+(33,'2026-11-28',3),
+(34,'2026-11-28',2);
 
--- 8. Detalles: ambos totales se calculan mediante los triggers del DDL.
+-- 8. Detalles: ambos totales se calculan mediante los triggers del script de programacion.
 INSERT INTO incluye (id_producto, id_venta, cantidad, precio_unitario, costo_unitario) VALUES
 (1,1,2,45,25),(2,1,2,8,3),
 (4,2,1,150,80),(5,2,1,25,10),
 (6,3,1,100,95),
 (7,4,10,2,0.50),(8,4,5,5,2),
 (9,5,1,75,40),(10,5,2,30,15),
-(1,6,1,45,25),(2,6,3,8,3);
+(1,6,1,45,25),(2,6,3,8,3),
+(1,7,2,45,25),
+(5,8,1,25,10),(22,8,3,18,10),
+(5,9,2,25,10),(18,9,1,35,15),
+(5,10,2,25,10),(7,10,10,2,0.5),
+(9,11,1,75,40),(20,11,1,50,47),
+(21,12,3,200,190),
+(19,13,3,110,60),
+(6,14,1,100,95),(8,14,5,5,2),(13,14,3,5,2),
+(1,15,3,45,25),
+(2,16,1,8,3),(9,16,2,75,40),
+(7,17,11,2,0.5),(13,17,6,5,2),(22,17,3,18,10),
+(1,18,1,45,25),(2,18,3,8,3),
+(8,19,3,5,2),
+(1,20,2,45,25),(13,20,6,5,2),(16,20,3,290,180),
+(8,21,13,5,2),
+(10,22,2,30,15),(19,22,1,110,60),
+(1,23,1,45,25),(8,23,8,5,2),
+(5,24,2,25,10),(13,24,5,5,2),
+(7,25,2,2,0.5),(13,25,1,5,2),(24,25,1,95,55),
+(20,26,3,50,47),
+(2,27,5,8,3),(24,27,2,95,55),
+(6,28,1,100,95),(7,28,14,2,0.5),(20,28,2,50,47),
+(1,29,2,45,25),(18,29,2,35,15),(20,29,1,50,47),
+(7,30,11,2,0.5),(13,30,1,5,2),
+(24,31,2,95,55),
+(2,32,2,8,3),(4,32,2,150,80),(7,32,10,2,0.5),
+(18,33,3,35,15),(20,33,3,50,47),
+(16,34,1,290,180),(21,34,2,200,190);
 
 COMMIT;
