@@ -26,8 +26,8 @@
 		\usebeamerfont{frametitle}\insertframetitle
 	\end{beamercolorbox}}
 
-\title{Inventory and sales control for your stationery store chain}
-\subtitle{Proposed solution}
+\title{Inventory and sales system}
+\subtitle{A proposal for the stationery store chain}
 \author{Team 04}
 \institute{Final project, Databases \\ School of Engineering, UNAM \\ Professor: Ing. Fernando Arreola Franco}
 \date{Semester 2027-1}
@@ -35,42 +35,40 @@
 \begin{document}
 
 % ======================================================================
-% Speaker 1 (Díaz Díaz Mario): introduction, problem and proposal
+% Speaker 1 (Díaz Díaz Mario): introduction, current situation and proposal
 % ======================================================================
 
 \begin{frame}
 	\titlepage
-	\note{Speaker 1. Good morning, and thank you for having us. We are Team 04. Over the next few minutes we will show you how your chain can know, at any moment, what is in the warehouse, what was sold and how much it earned. At the end you will see it running.}
+	\note{Speaker 1. Good morning. We are Team 04: Adrián, Andrés, Samuel, José Manuel, José Ignacio and me, Mario. We are here to present a system to run inventory and sales for the whole chain. At the end you will see it working.}
 \end{frame}
 
-\begin{frame}{What it costs your business today}
+\begin{frame}{How the stores work today}
 	\begin{itemize}
-		\item Suppliers, customers, inventory and sales are kept in different places.
-		\item A product can be sold after the warehouse has run out of it.
-		\item Nobody finds out in time that something is running low.
-		\item You know what goes into the register, but real profit is worked out by hand.
+		\item Suppliers, customers, inventory and sales are written down separately.
+		\item Sometimes a product is sold after the warehouse ran out of it.
+		\item A shortage shows up only when a customer asks for the product.
+		\item The week's profit comes from adding up numbers by hand.
 	\end{itemize}
-	\note{Speaker 1. Your chain sells four lines: gifts, stationery, printing and phone top-ups. Each line leaves a different margin. Right now the data on suppliers, customers, inventory and sales lives in separate places, and that has a cost. Things get sold after they ran out. Shortages show up with the customer already at the counter, and the question of how much the stores made this week, which should take a minute, turns into hours of arithmetic.}
+	\note{Speaker 1. The chain sells gifts, stationery, printing and phone top-ups, and each line leaves a very different margin: a hundred peso top-up leaves five, a forty-five peso notebook leaves twenty. Today that data is spread around. Things get sold after they ran out. And to know how much the stores made this week, somebody has to sit down with the receipts and a calculator.}
 \end{frame}
 
-\begin{frame}{What we propose}
-	A single system for the whole chain that:
-	\vspace{2mm}
+\begin{frame}{Our proposal}
+	One system for every branch, used over the internet.
+	\vspace{3mm}
 	\begin{itemize}
-		\item brings your information together in one place,
-		\item applies your sales rules automatically at every register,
-		\item shows you on a dashboard how much you sell, how much you earn and what you are missing.
+		\item Each piece of data is entered once and everyone sees it.
+		\item The system applies the sales rules at every register.
+		\item The owner checks sales, profit and shortages on an up to date dashboard.
 	\end{itemize}
-	\vspace{4mm}
-	It runs on the internet and opens in any web browser.
-	\note{Speaker 1. We propose one system for every branch. It stores each piece of information once. The business rules, such as taking items out of inventory or warning about a shortage, are carried out by the system itself on every sale, so the cashier does not have to remember them. On top of that there is a dashboard the owner can check from a phone. My teammate will explain what information it keeps.}
+	\note{Speaker 1. We propose a single system for the whole chain. Each piece of data is entered once. The rules, such as taking stock out of inventory or warning when something runs low, are applied by the system on every sale, so the cashier does not have to remember anything. And the owner gets a dashboard with the day's sales and profit that works on a phone. Adrián will explain what information it keeps.}
 \end{frame}
 
 % ======================================================================
 % Speaker 2 (Arzate Ríos Adrián Axel): information, inventory and queries
 % ======================================================================
 
-\begin{frame}{All your information in one place}
+\begin{frame}{The chain's information}
 	\begin{columns}[T]
 		\begin{column}{0.5\textwidth}
 			\textbf{Suppliers}
@@ -86,7 +84,7 @@
 		\begin{column}{0.5\textwidth}
 			\textbf{Inventory}
 			\begin{itemize}
-				\item Barcode, photo, cost, purchase date and units in stock.
+				\item Barcode, photo, cost, purchase date and units in the warehouse.
 			\end{itemize}
 			\vspace{2mm}
 			\textbf{Sales}
@@ -96,148 +94,135 @@
 		\end{column}
 	\end{columns}
 	\vspace{5mm}
-	Each piece of data is entered once. If a price goes up, past sales keep the price they were made at.
-	\note{Speaker 2. We started by listening to what the chain needed to keep. For suppliers we store the company name, address and phone numbers, for customers the tax ID, address and at least one email, and for inventory the barcode, the photo, what it cost, when it was bought and how many units there are. Each piece of data lives in one place. That way there are never two versions of the same address. A sale, for its part, keeps that day's price and cost, so if a notebook goes up in December, November's profit stays the same.}
+	If a price goes up, earlier sales keep the price they were made at.
+	\note{Speaker 2. We started with the list of what had to be stored. For each supplier, the company name, address and phone numbers. For each customer, the tax ID, the address and at least one email. Inventory holds the barcode, a photo, what the product cost, the purchase date and how many units are in the warehouse, and each sale keeps its number, the date and the items the customer took. Each piece of data lives in one place. Sales also keep that day's price: if the notebook goes up to fifty pesos in December, November's profit stays put.}
 \end{frame}
 
-\begin{frame}{Inventory that looks after itself}
+\begin{frame}{Inventory control}
 	\begin{itemize}
-		\item Every sale takes the units sold out of stock right away.
-		\item If a sale would leave a product at zero, the whole sale stops and says why.
-		\item When the sale closes, it warns you if fewer than 3 units are left.
-		\item Two registers selling the same product at the same time never take out too much.
+		\item When something is sold, the units come out of stock at that moment.
+		\item A sale that would leave a product at zero is cancelled entirely, with a message saying what is missing.
+		\item If fewer than 3 units remain after the sale, an alert comes up.
+		\item With two registers selling the same product, the stock still adds up.
 	\end{itemize}
-	\note{Speaker 2. When something is sold, the units leave inventory at that moment. If the sale would leave a product at zero, the system stops the entire sale, with a message saying which product is short and how many units there are. When a sale closes and fewer than three units remain, an alert comes up so the product can be restocked. And if two registers sell the same product at once, one waits for the other, so the stock count always adds up.}
+	\note{Speaker 2. When the cashier records a sale, the units leave inventory right then, and if the sale would leave any product at zero, the system cancels the whole sale and says which product it is and how many units are left. There is a second rule for restocking. When the sale ends, if fewer than three units remain, an alert comes up. Two registers selling the same thing at once? One waits for the other to finish, and the stock adds up.}
 \end{frame}
 
-\begin{frame}{The answers you need, right away}
-	\begin{center}
-		\begin{tabular}{p{5.6cm} p{7.6cm}}
-			\toprule
-			\textbf{You ask} & \textbf{The system answers} \\
-			\midrule
-			What did this customer buy? & A receipt with the customer, items and totals, with what you need to invoice. \\
-			How much did I sell and earn? & For one day or any period you choose. \\
-			What is about to run out? & The products with fewer than 3 units. \\
-			How much does this product earn me? & Its profit, from the barcode alone. \\
-			\bottomrule
-		\end{tabular}
-	\end{center}
-	\note{Speaker 2. These are the four questions a store manager asks every day. For each sale the system puts together a receipt with the customer's details, each item and the total, ready to be used for the invoice. If you want to know how much you sold and earned, you pick a day or a date range and the answer is there. You can also ask for the list of what is about to run out, or scan a barcode and see how much that product leaves you. Now my teammate will tell you how we take care of each sale.}
-\end{frame}
-
-% ======================================================================
-% Speaker 3 (García Olvera José Ignacio): orderly sales and complete data
-% ======================================================================
-
-\begin{frame}{Every sale in order}
+\begin{frame}{Queries}
 	\begin{itemize}
-		\item Automatic, consecutive sale numbers: VENT-001, VENT-002 and on past VENT-1000.
-		\item Once recorded, the sale number cannot be changed.
-		\item Totals are calculated by the system and nobody can type them in.
+		\item A receipt for each sale, with the details an invoice needs.
+		\item Sales and profit for one day or any period.
+		\item Products with fewer than 3 units.
+		\item The profit on a product, from its barcode.
 	\end{itemize}
-	\vspace{4mm}
-	The report and the cash count always match.
-	\note{Speaker 3. Each sale gets its number on its own, with the VENT prefix and a consecutive number. There are no repeated numbers, and the sequence keeps going without trouble past sale one thousand. That number can no longer be edited. The same goes for totals: the system multiplies quantity by price and adds up the sale, and if someone tries to type a total by hand, the change is rejected. For you, that means the cash count and the report always agree.}
+	\note{Speaker 2. Every sale produces a receipt with the customer's tax ID and address, each item and the total, which is what you need to issue an invoice. You can ask for the amount sold and earned on one day or over a period, say November 1 to 30. There is a list of everything with fewer than three units. And with a barcode you can see how much each unit of a product leaves you. The notebook, for example, leaves twenty pesos. José Ignacio will go on with sales.}
 \end{frame}
 
-\begin{frame}{Complete data and fast lookups}
+% ======================================================================
+% Speaker 3 (García Olvera José Ignacio): sale numbers, totals and required data
+% ======================================================================
+
+\begin{frame}{Sale numbers and totals}
 	\begin{itemize}
-		\item Every customer has at least one email address on file.
-		\item Every supplier has at least one phone number.
-		\item Lookups by sale and by date are ready for thousands of sales.
+		\item Every sale gets its number: VENT-001, VENT-002, and the same after 999.
+		\item Once a sale is recorded, its number cannot be changed.
+		\item The system calculates the totals. A total typed by hand is rejected.
 	\end{itemize}
-	\note{Speaker 3. If a customer has no email, their invoice never reaches them. So the system will not save a customer without at least one email, or a supplier without a phone number to place orders. We also planned for growth. The most frequent lookups, the items of a sale and the sales in a period, take a fast path, so the system stays quick as sales go from hundreds to thousands. My teammate will tell you how we put it to the test.}
+	\note{Speaker 3. The system assigns the sale numbers: VENT, a hyphen and a consecutive number. We made sure VENT-1000 follows VENT-999, because an early version of ours had exactly that bug and the number repeated. Once saved, the number never changes. Totals work in a similar way. The system multiplies quantity by price and adds up the sale, and if someone tries to type a total by hand, the change is not saved. That way the cash count and the report give the same figure.}
+\end{frame}
+
+\begin{frame}{Customers, suppliers and growth}
+	\begin{itemize}
+		\item A customer cannot be saved without an email, or a supplier without a phone number.
+		\item The most frequent lookups are ready for thousands of sales.
+	\end{itemize}
+	\note{Speaker 3. No customer can be saved without an email, because without one their invoice never arrives. The same goes for a supplier without a phone number to place orders. We also planned for the chain growing. The two lookups that happen most, the items in a sale and the sales in a date range, have a fast access path set up, so the system does not slow down once there are thousands of sales. José Manuel will tell you how we tested it.}
 \end{frame}
 
 % ======================================================================
-% Speaker 4 (Ferrer Cordero José Manuel): a simulated month of operation
+% Speaker 4 (Ferrer Cordero José Manuel): a simulated month of sales
 % ======================================================================
 
-\begin{frame}{We tested it with a month of operation}
+\begin{frame}{A month of test sales}
 	\begin{itemize}
 		\item 5 suppliers, 5 customers and 24 products across the four lines.
 		\item 34 sales between November 10 and 28.
-		\item Some products were left almost sold out on purpose, to see the alerts.
+		\item Three products were left almost sold out on purpose, to see the alerts.
 	\end{itemize}
 	\vspace{4mm}
 	\begin{center}
-		\Large \$6,437 sold \quad\textbar\quad \$2,263 real profit
+		\Large \$6,437 sold \quad\textbar\quad \$2,263 profit
 	\end{center}
-	\note{Speaker 4. Before showing it to you, we simulated almost a month at one branch. We registered five suppliers, five customers and twenty-four products from the four lines, and recorded thirty-four sales between November tenth and twenty-eighth. We left some products with one or two units, and one sold out, to check that the alerts would appear, and they did. In that period the store sold six thousand four hundred thirty-seven pesos and earned two thousand two hundred sixty-three, about thirty-five pesos out of every hundred. That is the figure that takes hours to get today.}
+	\note{Speaker 4. To test it we made up a branch and had it sell for almost a month. We registered five suppliers, five customers and twenty-four products from the four lines, and recorded thirty-four sales between November 10 and 28. We left the blue pen sold out and the eraser and the ruler with one and two units, to check that the alerts would appear, and they did. Over those weeks the store sold 6,437 pesos and earned 2,263, roughly 35 out of every 100.}
 \end{frame}
 
 % ======================================================================
-% Speaker 5 (Cruz Macedo Samuel Santiago): guarantee and delivery
+% Speaker 5 (Cruz Macedo Samuel Santiago): tests and delivery
 % ======================================================================
 
-\begin{frame}{Tested before it reaches your stores}
+\begin{frame}{Tests}
 	\begin{itemize}
-		\item 29 tests that check every rule: stock, cancellations, alerts, sale numbers, totals and profit.
-		\item Each result is compared against calculations done by hand.
-		\item All 29 pass.
-		\item They can be run again at any time without touching your information.
+		\item 29 tests, one for each rule in the system.
+		\item Each result is checked against numbers worked out by hand.
+		\item All 29 pass today.
+		\item They can be run again on the real information without changing it.
 	\end{itemize}
-	\note{Speaker 5. We wrote twenty-nine tests, one for each thing the system promises: that it takes out stock correctly, that it stops a sale that would empty a product, that it warns in time, that sale numbers never repeat, and that profit comes out the same as when we worked it out by hand. All twenty-nine pass. They can be run again at any time on the real information, because when they finish everything is left as it was.}
+	\note{Speaker 5. Every rule we mentioned has its own test, twenty-nine in all. They check that inventory goes down by the right amount, that a sale which would empty a product is cancelled, that the alert appears, that sale numbers never repeat, and that profit matches what we got with a calculator. Today all of them pass. They can be run again on the real information, because when they finish everything is left as it was.}
 \end{frame}
 
-\begin{frame}{What you receive}
+\begin{frame}{Delivery}
 	\begin{itemize}
-		\item The system running on the internet, ready to use.
-		\item A step by step installation guide, in case you prefer it on your own computer.
+		\item The system published on the internet, ready to use.
+		\item A guide to install it on one of the chain's computers, if you prefer.
 		\item The document with the design and the test results.
-		\item The tests, to check the system after any change.
 	\end{itemize}
-	\note{Speaker 5. This is what the chain takes home. The system is already published on the internet and can be used starting today. If at some point you would rather have it on an office computer, the guide explains each step and the installation takes a few minutes. We also hand over the full document and the tests, so anyone who maintains it can confirm that everything still works. I'll hand it over to my teammate, who will show you the dashboard.}
+	\note{Speaker 5. We deliver the system already published. If the chain would rather have it on an office computer, the guide covers the installation step by step, and the same tests confirm that it was set up correctly. The document with the full design comes too. Andrés will show you how it is put together and the dashboard.}
 \end{frame}
 
 % ======================================================================
-% Speaker 6 (Basilio Illescas Andrés): dashboard, access and closing
+% Speaker 6 (Basilio Illescas Andrés): how it is put together, dashboard and closing
 % ======================================================================
 
-\begin{frame}{Your business at a glance}
-	\begin{columns}[T]
-		\begin{column}{0.5\textwidth}
-			\textbf{What you see}
-			\begin{itemize}
-				\item Amount sold, profit and number of sales for the period you choose.
-				\item Each day's revenue next to the real profit.
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.5\textwidth}
-			\textbf{What helps you decide}
-			\begin{itemize}
-				\item The 10 best selling products.
-				\item Sold out in red and running low in yellow.
-			\end{itemize}
-		\end{column}
-	\end{columns}
-	\vspace{6mm}
+\begin{frame}{How it is put together}
+	\begin{center}
+		\small\begin{tabular}{c c c c c}
+			\textbf{Browser} & & \textbf{Sales dashboard} & & \textbf{The chain's information} \\
+			computer, tablet & $\longrightarrow$ & web page & $\longrightarrow$ & server in the cloud \\
+			or phone & & & & with the sales rules \\
+		\end{tabular}
+	\end{center}
+	\vspace{5mm}
+	\begin{itemize}
+		\item The dashboard and the information run on different servers, and the connection between them is encrypted.
+		\item Moving the information to your own server only means changing the address the dashboard connects to.
+	\end{itemize}
+	\vspace{3mm}
+	\centering\texttt{papeleria-equipo04.streamlit.app}
+	\note{Speaker 6. This is how it is put together. The chain's information lives on a server in the cloud, and the rules we described live there too, next to the data. The dashboard is a web page that asks that server for the figures every time someone opens it. You get in from any browser, on a computer or a phone, with nothing to install. The pieces are separate on purpose: if tomorrow you want the information on a company server, the dashboard only changes the address it connects to. The connection between the two parts is encrypted. This is the address.}
+\end{frame}
+
+\begin{frame}{Sales dashboard}
+	\begin{itemize}
+		\item A period you choose, with amount sold, profit, number of sales and products on alert.
+		\item What came in each day next to what was earned.
+		\item The 10 best selling products.
+		\item Sold out in red, running low in yellow.
+	\end{itemize}
+	\vspace{5mm}
 	\centering\Large\textbf{Live demonstration}
-	\note{Speaker 6. Let me show you the dashboard live. At the top I choose the period and four figures appear: amount sold, profit, number of sales and how many products need attention. In the chart each day has two bars, what came in and what was actually earned. Look at the phone top-ups, they sell a lot and leave very little. Below is the top 10, led by printing, and on the right are the alerts: sold out in red and one or two units left in yellow. If I record a sale now and reload, it is already there.}
+	\note{Speaker 6. Here is the dashboard. At the top I pick the period and four figures appear: amount sold, profit, how many sales there were and how many products need attention. In the chart each day has two bars, what came in and what was really earned. Look at the phone top-ups, they sell a lot and leave very little. Below is the top 10, led by printing, and on the right are the alerts, sold out in red and one or two units left in yellow. If I record a sale now and reload the page, it is already there.}
 \end{frame}
 
-\begin{frame}{Available wherever you are}
+\begin{frame}{To wrap up}
 	\begin{itemize}
-		\item Opens in the browser of a computer, tablet or phone, with nothing to install.
-		\item Your information travels encrypted.
-		\item Every time you open it you see the current figures.
+		\item The rules are followed at every register, by any cashier.
+		\item Real profit is visible day by day.
+		\item Shortages are known before a customer asks.
+		\item It is tested and already running.
 	\end{itemize}
 	\vspace{6mm}
-	\centering\Large\texttt{papeleria-equipo04.streamlit.app}
-	\note{Speaker 6. The dashboard is published on the internet at this address. You can open it from the office, from a branch or from your phone, without installing any program. The connection between the dashboard and the chain's information is encrypted, and every time someone opens it they see the figures of that moment.}
-\end{frame}
-
-\begin{frame}{Why choose us}
-	\begin{itemize}
-		\item Your rules are followed on every sale, whoever makes it.
-		\item You know your real profit, day by day.
-		\item You hear about a shortage before the customer does.
-		\item A tested system, ready to use today.
-	\end{itemize}
-	\vspace{6mm}
-	\centering\Large Thank you. Questions?
-	\note{Speaker 6. To wrap up, with this system your business rules are followed in every branch and by every cashier. You see what you earn alongside what you sell, and you hear about a shortage before a customer asks for that product. It is tested and it is running. Thank you very much for your time. We are happy to answer your questions.}
+	\centering\Large Thank you. Any questions?
+	\note{Speaker 6. With this system the chain knows what it earns each day without adding anything up, and hears about shortages before its customers do. It is already published and tested. Thank you very much for your time. Any questions?}
 \end{frame}
 
 \end{document}
