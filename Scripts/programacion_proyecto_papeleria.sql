@@ -259,3 +259,72 @@ $$ language plpgsql;
 create trigger trg_folio_venta
 before insert or update on venta
 for each row execute function fn_folio_venta();
+
+-- 7. Vista de factura
+-- Un renglón por artículo, con los datos de la venta y del cliente.
+-- Ejemplo: select * from vista_factura where num_venta = 'VENT-001';
+
+create or replace view vista_factura as
+select venta.num_venta,
+       venta.fecha_venta,
+       cliente.rfc,
+       concat_ws(' ', cliente.nombre_cliente, cliente.ap_paterno, cliente.ap_materno) as nombre_cliente,
+       cliente.calle || ' ' || cliente.numero || ', col. ' || cliente.colonia
+         || ', C.P. ' || cliente.cp || ', ' || cliente.estado as domicilio_cliente,
+       (select string_agg(email_cliente.email, ', ' order by email_cliente.email)
+          from email_cliente
+         where email_cliente.id_cliente = cliente.id_cliente) as correos_cliente,
+       producto.codigo_barras,
+       producto.nombre_producto,
+       incluye.cantidad,
+       incluye.precio_unitario,
+       incluye.total_por_articulo,
+       venta.total_venta
+  from venta
+  join cliente on cliente.id_cliente = venta.id_cliente
+  join incluye on incluye.id_venta = venta.id_venta
+  join producto on producto.id_producto = incluye.id_producto;
+
+-- 8. Total vendido y ganancia de un día o de un periodo
+-- Si no se manda fecha_fin solo cuenta fecha_inicio. La ganancia sale del
+-- precio y costo guardados en incluye, no de los precios actuales.
+-- Ejemplo: select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
+
+create or replace function fn_ventas_periodo(fecha_inicio date, fecha_fin date default null)
+returns table (total_vendido numeric, ganancia numeric) as $$
+  select coalesce(sum(incluye.total_por_articulo), 0),
+         coalesce(sum(incluye.cantidad * (incluye.precio_unitario - incluye.costo_unitario)), 0)
+    from venta
+    join incluye on incluye.id_venta = venta.id_venta
+   where venta.fecha_venta between fecha_inicio and coalesce(fecha_fin, fecha_inicio);
+$$ language sql stable;
+
+-- 9. Productos con menos de 3 piezas (también salen los que están en 0)
+
+create or replace function fn_productos_stock_bajo()
+returns table (nombre_producto varchar, stock integer) as $$
+  select producto.nombre_producto, producto.stock
+    from producto
+   where producto.stock < 3
+   order by producto.stock, producto.nombre_producto;
+$$ language sql stable;
+
+-- 10. Utilidad por código de barras (precio de venta menos precio de compra)
+-- Si el código no existe marca error en lugar de regresar null.
+
+create or replace function fn_utilidad_producto(codigo_buscado varchar)
+returns numeric as $$
+declare
+  utilidad numeric(12,2);
+begin
+  select precio_venta - precio_compra into utilidad
+    from producto
+   where codigo_barras = codigo_buscado;
+
+  if not found then
+    raise exception 'No hay ningún producto con código de barras %', codigo_buscado;
+  end if;
+
+  return utilidad;
+end;
+$$ language plpgsql stable;
