@@ -70,15 +70,15 @@ create table email_cliente (
 create sequence venta_seq start 1 increment 1;
 create table venta (
     id_venta numeric (10,0) not null,
-    num_venta varchar(20) default 'VENT-' || lpad(nextval('venta_seq')::text, 3, '0') not null,
+    num_venta varchar(20) default 'VENT-' || to_char(nextval('venta_seq'), 'FM999999000') not null,
     fecha_venta date not null,
-    total_venta numeric(14,2) default 0 not null, -- falta ponerle su trigger
+    total_venta numeric(14,2) default 0 not null,
     id_cliente numeric (10,0) not null,
     constraint venta_pk primary key (id_venta),
     constraint id_cliente_fk foreign key (id_cliente) references cliente(id_cliente),
     constraint total_venta_ck check (total_venta >= 0),
     constraint num_venta_uq unique (num_venta),
-    constraint num_venta_ck check (num_venta ~ '^VENT-[0-9]{3}$')
+    constraint num_venta_ck check (num_venta ~ '^VENT-[0-9]{3,}$')
 );
 
 
@@ -120,7 +120,7 @@ $$ language plpgsql;
 
 create trigger trg_total_por_articulo
 before insert or update on incluye
-for each row execute function fn_total_por_articulo(); 
+for each row execute function fn_total_por_articulo();
 
 -- =====================================================================
 -- Trigger 2: total de la venta en VENTA
