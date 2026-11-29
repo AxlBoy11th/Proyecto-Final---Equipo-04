@@ -76,7 +76,7 @@ create table email_cliente (
 create sequence venta_seq start 1 increment 1;
 create table venta (
     id_venta numeric (10,0) not null,
-    num_venta varchar(20) default 'VENT-' || to_char(nextval('venta_seq'), 'FM999999000') not null,
+    num_venta varchar(20) not null,
     fecha_venta date not null,
     total_venta numeric(14,2) default 0 not null,
     id_cliente numeric (10,0) not null,

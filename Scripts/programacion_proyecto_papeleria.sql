@@ -228,3 +228,34 @@ create constraint trigger trg_alerta_stock
 after insert or update on incluye
 deferrable initially deferred
 for each row execute function fn_alerta_stock();
+
+-- 6. Folio y total de la venta
+-- El folio siempre sale de venta_seq aunque en el insert se mande otro, así
+-- no se repiten ni se brincan el formato. Después ya no se puede cambiar.
+-- total_venta solo lo puede cambiar trg_total_venta: pg_trigger_depth() es 1
+-- cuando el update viene directo de una sentencia y 2 cuando viene de ese
+-- trigger.
+
+create or replace function fn_folio_venta()
+returns trigger as $$
+begin
+  if tg_op = 'INSERT' then
+    new.num_venta := 'VENT-' || to_char(nextval('venta_seq'), 'FM999999000');
+    new.total_venta := 0;
+    return new;
+  end if;
+
+  if new.num_venta <> old.num_venta then
+    raise exception 'El folio % no se puede cambiar', old.num_venta;
+  end if;
+
+  if new.total_venta <> old.total_venta and pg_trigger_depth() = 1 then
+    raise exception 'total_venta se calcula con los artículos de la venta, no se captura';
+  end if;
+  return new;
+end;
+$$ language plpgsql;
+
+create trigger trg_folio_venta
+before insert or update on venta
+for each row execute function fn_folio_venta();
