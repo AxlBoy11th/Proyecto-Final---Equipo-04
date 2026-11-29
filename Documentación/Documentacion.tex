@@ -367,15 +367,150 @@ CHECK (num_venta ~ '^VENT-[0-9]{3,}$')
 	% ==================================================
 	
 	\section{Implementación}
-	
-	
+
+	La base se construye con cuatro scripts que están en la carpeta \texttt{Scripts} del repositorio y se ejecutan en este orden:
+
+	\begin{enumerate}
+		\item \texttt{ddl\_proyecto\_papeleria.sql}: crea la base \texttt{papeleria} si no existe, y sus tablas, llaves y restricciones.
+		\item \texttt{programacion\_proyecto\_papeleria.sql}: toda la programación de la base, es decir, disparadores, vistas, funciones e índices.
+		\item \texttt{dml\_proyecto\_papeleria.sql}: datos de prueba.
+		\item \texttt{pruebas\_proyecto\_papeleria.sql}: pruebas automáticas (sección \ref{sec:pruebas}).
+	\end{enumerate}
+
+	El orden importa. Si los datos se cargan antes que la programación, las ventas de prueba no descuentan stock y el inventario queda inconsistente con lo vendido.
+
+	\subsection{Totales por artículo y por venta}
+
+	Dos disparadores sobre INCLUYE mantienen los datos derivados. \texttt{trg\_total\_por\_articulo} se ejecuta antes de guardar cada renglón y escribe en él \(\text{cantidad} \times \text{precio\_unitario}\). Por correr antes de que PostgreSQL revise los \texttt{NOT NULL} y los \texttt{CHECK}, el \texttt{INSERT} puede omitir esa columna. \texttt{trg\_total\_venta} se ejecuta después de cada inserción, modificación o borrado y vuelve a sumar los renglones de la venta afectada. Recalcula la suma completa cada vez, así no se acumulan errores si un renglón cambia varias veces.
+
+	\lstinputlisting[firstline=15, lastline=72]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Al menos un correo por cliente y un teléfono por proveedor}
+
+	El requerimiento pide al menos un correo por cliente, y el diseño pide también al menos un teléfono por proveedor. Una llave foránea no alcanza para eso, porque obliga a que cada correo tenga un cliente pero no a que cada cliente tenga un correo. Se resolvió con disparadores de restricción (\texttt{CONSTRAINT TRIGGER}) diferidos\footnote{\url{https://www.postgresql.org/docs/current/sql-createtrigger.html}}. Al ser \texttt{DEFERRABLE INITIALLY DEFERRED}, la revisión ocurre al hacer \texttt{COMMIT}, y dentro de una transacción se puede insertar primero el cliente y después sus correos. Si al confirmar la transacción algún cliente no tiene correo, PostgreSQL la deshace completa.
+
+	La misma función se dispara cuando se borra o modifica un correo, para que tampoco se pueda quitar el último. Los teléfonos de PROVEEDOR funcionan igual con \texttt{fn\_proveedor\_con\_telefono}. A continuación se muestra la parte de los clientes.
+
+	\lstinputlisting[firstline=79, lastline=106]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Stock, cancelación de la venta y alerta}
+
+	El requerimiento pide que cada venta descuente el stock, que la transacción se aborte si el valor llega a cero y que se emita una alerta si la venta se completa pero quedan menos de tres piezas. Se interpretó de forma literal: una venta que dejaría el stock en cero o en negativo se rechaza, de modo que en la bodega siempre queda al menos una pieza de cada producto que se vende. El caso de vender más piezas de las que hay cae en la misma regla.
+
+	\texttt{fn\_stock\_incluye} se ejecuta antes de guardar un renglón de INCLUYE:
+
+	\begin{itemize}
+		\item Lee el producto con \texttt{SELECT ... FOR UPDATE}. El renglón del producto queda bloqueado hasta que termina la transacción, y otra caja que venda el mismo producto al mismo tiempo espera en vez de leer un stock que está por cambiar.
+		\item En una inserción copia \textit{precio\_venta} y \textit{precio\_compra} del producto a \textit{precio\_unitario} y \textit{costo\_unitario}. El renglón conserva el precio de ese día aunque el producto cambie de precio después. En una modificación vuelve a poner los precios con los que se vendió, de modo que tampoco se pueden alterar con un \texttt{UPDATE}.
+		\item Calcula el stock restante. Si es menor o igual a cero lanza una excepción con \texttt{RAISE EXCEPTION}, que deshace la transacción completa, incluidos los artículos de la misma venta que ya se habían guardado.
+		\item Si la venta pasa, guarda el nuevo stock.
+	\end{itemize}
+
+	Si se modifica la cantidad de un renglón solo se descuenta la diferencia, y si se borra, sus piezas regresan al stock. Cambiar el producto de un renglón no se permite: hay que borrarlo y agregar el nuevo, para que cada producto recupere o pierda sus propias piezas.
+
+	PostgreSQL ejecuta los disparadores \texttt{BEFORE} de una misma tabla en orden alfabético de nombre\footnote{\url{https://www.postgresql.org/docs/current/trigger-definition.html}}. \texttt{trg\_stock\_incluye} va antes que \texttt{trg\_total\_por\_articulo}, por lo que el total del renglón ya se calcula con el precio copiado del producto.
+
+	\lstinputlisting[firstline=147, lastline=204]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	La alerta va en un disparador aparte, \texttt{trg\_alerta\_stock}, que también es diferido. El requerimiento pide avisar si el pedido se completa, y una venta solo está completa cuando se confirma la transacción. Por eso el aviso se revisa al hacer \texttt{COMMIT}: para cada artículo vendido consulta el stock que quedó y, si es menor que tres, emite un \texttt{RAISE WARNING} con el nombre y el código de barras del producto. Si la venta se aborta, no sale ninguna alerta. El aviso llega al programa que hizo la venta y queda en la bitácora del servidor, y el mismo criterio alimenta \texttt{fn\_productos\_stock\_bajo} y el panel de alertas del dashboard.
+
+	\lstinputlisting[firstline=210, lastline=230]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Folio de la venta}\label{sec:folio}
+
+	\texttt{trg\_folio\_venta} se ejecuta antes de insertar o modificar una venta. Al insertar, arma el folio con la secuencia \texttt{venta\_seq}: el prefijo \texttt{VENT-} y el número con al menos tres dígitos, como \texttt{VENT-001}, \texttt{VENT-042} o \texttt{VENT-1000}. Si el \texttt{INSERT} trae un folio escrito a mano, se reemplaza, porque uno capturado así podría chocar después con el que genere la secuencia. Una vez guardado, el folio ya no se puede cambiar.
+
+	El mismo disparador impide capturar \textit{total\_venta} a mano. La función \texttt{pg\_trigger\_depth()} devuelve 1 cuando el \texttt{UPDATE} viene directo de una sentencia y 2 cuando lo lanza \texttt{trg\_total\_venta}, así que solo este último puede cambiar el total.
+
+	Una secuencia de PostgreSQL no regresa los números que entrega aunque la transacción se deshaga\footnote{\url{https://www.postgresql.org/docs/current/functions-sequence.html}}. Si una venta se cancela por falta de stock, su número se pierde y el siguiente folio lo brinca. Aceptamos esos huecos porque el requerimiento pide un número secuencial y único, y la alternativa, una tabla con el último folio usado, haría que todas las cajas esperaran a que terminara la venta anterior.
+
+	\lstinputlisting[firstline=239, lastline=261]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Vista de factura}
+
+	\texttt{vista\_factura} reúne lo que lleva una factura: número y fecha de la venta, RFC, nombre, domicilio y correos del cliente, y por cada artículo su código de barras, nombre, cantidad, precio unitario e importe, además del total. Hay un renglón por artículo y los datos de la venta se repiten en cada uno. Los correos se juntan en una sola cadena con \texttt{string\_agg}, porque si se unieran como tabla un cliente con dos correos duplicaría cada artículo. Para ver una factura se filtra por número de venta:
+
+	\begin{lstlisting}
+select * from vista_factura where num_venta = 'VENT-001';
+	\end{lstlisting}
+
+	\lstinputlisting[firstline=267, lastline=286]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Ventas y ganancia por fecha o periodo}
+
+	\texttt{fn\_ventas\_periodo} recibe una fecha de inicio y, opcionalmente, una de fin. Con un solo parámetro devuelve lo de ese día; con los dos, lo del periodo completo, incluyendo ambas fechas. Regresa el total vendido, que es la suma de los importes, y la ganancia, que es \(\sum \text{cantidad} \times (\text{precio\_unitario} - \text{costo\_unitario})\). Usa los precios guardados en cada renglón, no los actuales del producto, para que la ganancia de noviembre no cambie si en diciembre sube un precio. Un periodo sin ventas devuelve ceros en lugar de nulos.
+
+	\begin{lstlisting}
+select * from fn_ventas_periodo('2026-11-20');
+select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
+	\end{lstlisting}
+
+	\lstinputlisting[firstline=293, lastline=300]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Productos con menos de tres piezas}
+
+	\texttt{fn\_productos\_stock\_bajo} devuelve el nombre y el stock de los productos con menos de tres piezas, ordenados del más escaso al menos escaso. Incluye los que tienen cero, que son los productos no disponibles que pide el dashboard.
+
+	\lstinputlisting[firstline=304, lastline=310]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Utilidad por código de barras}
+
+	\texttt{fn\_utilidad\_producto} recibe un código de barras y devuelve la utilidad por pieza, \(\text{precio\_venta} - \text{precio\_compra}\). Este cálculo sustituye a la columna \textit{utilidad} que se eliminó durante la normalización. Si el código no existe, la función lanza una excepción en lugar de devolver un nulo, para que un código mal capturado se note.
+
+	\lstinputlisting[firstline=315, lastline=330]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Vistas del dashboard}
+
+	\texttt{vista\_ventas\_por\_dia} agrupa por fecha el monto vendido y la ganancia, con la misma fórmula de \texttt{fn\_ventas\_periodo}. \texttt{vista\_top\_productos} suma las piezas vendidas de cada producto y deja los diez primeros. Con ellas el dashboard no repite ninguna fórmula.
+
+	\lstinputlisting[firstline=334, lastline=352]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Índices}
+
+	Se crearon dos índices B-tree. B-tree es el tipo por omisión de PostgreSQL y el único de los integrados que sirve tanto para igualdades como para rangos y ordenamientos\footnote{\url{https://www.postgresql.org/docs/current/indexes-types.html}}.
+
+	El primero, \texttt{incluye\_id\_venta\_idx}, va sobre \textit{id\_venta} en INCLUYE. La llave primaria de esa tabla es \((\text{id\_producto}, \text{id\_venta})\) y su índice está ordenado primero por producto, así que no ayuda a buscar todos los renglones de una venta. Esa búsqueda es justo la que hace \texttt{trg\_total\_venta} en cada artículo vendido, y también la usan la vista de factura y las sumas por venta. Sin el índice, cada inserción recorrería la tabla completa, que es la que más crece en la base\footnote{\url{https://www.postgresql.org/docs/current/indexes-multicolumn.html}}.
+
+	El segundo, \texttt{venta\_fecha\_venta\_idx}, va sobre \textit{fecha\_venta} en VENTA. \texttt{fn\_ventas\_periodo} filtra por un rango de fechas con \texttt{BETWEEN} y la gráfica de ingresos agrupa por día. Ahí un B-tree encuentra el primer día del rango y recorre en orden hasta el último, sin leer las ventas de otros meses.
+
+	\lstinputlisting[firstline=355, lastline=361]{../Scripts/programacion_proyecto_papeleria.sql}
+
+	\subsection{Datos de prueba}
+
+	El script de datos carga 5 proveedores con sus teléfonos, 5 clientes con sus correos, 24 productos de los cuatro tipos y 34 ventas entre el 10 y el 28 de noviembre de 2026. La carga sigue el orden de las llaves foráneas: primero las tablas sin dependencias (proveedores, productos y clientes), luego teléfonos, correos y SURTE, y al final ventas y renglones de INCLUYE. Todo va en una transacción, que se deshace completa si falla una fila.
+
+	Las ventas se insertan sin \textit{num\_venta} ni \textit{total\_venta}. El folio lo asigna su disparador y los totales los calculan los de INCLUYE. Se dejaron a propósito un producto en cero y varios con una o dos piezas para que el dashboard tenga alertas que mostrar. Al confirmar la carga aparece la alerta de la calculadora científica, dos veces, porque se vendió en dos ventas de la misma transacción y al final quedaron 2 piezas.
+
+
 	% ==================================================
 	% 5. APLICACIÓN
 	% ==================================================
-	
+
 	\section{Aplicación}
-	
-	
+
+	\subsection{Arquitectura}
+
+	El sistema tiene una arquitectura cliente servidor de tres piezas. PostgreSQL 16 guarda los datos y toda la lógica del negocio: disparadores, funciones y vistas. El dashboard es una aplicación en Python 3.12 con Streamlit que se conecta a la base con la biblioteca psycopg, consulta las vistas y funciones y arma las gráficas con Altair. El usuario abre el dashboard desde cualquier navegador en el puerto 8501, sin instalar nada.
+
+	El dashboard no calcula totales ni ganancias. Las cifras salen de \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} y \texttt{fn\_productos\_stock\_bajo}, y lo único que consulta directo de una tabla es el número de ventas del periodo. Se recarga en cada visita y muestra el estado actual de la base. Los datos de conexión se toman de las variables de entorno estándar de PostgreSQL (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), y para apuntar el dashboard a otro servidor no hay que tocar el código. Para desarrollo y pruebas, las dos piezas corren en contenedores de Docker definidos en \texttt{docker-compose.yml}. Para el cliente se publican como dos servicios remotos: la base en Neon, un PostgreSQL administrado, y el dashboard en Streamlit Community Cloud, con la conexión cifrada entre ambos. El código está en \texttt{Dashboard/dashboard.py}.
+
+	\subsection{Indicadores y filtro de periodo}
+
+	Arriba de las gráficas hay un selector de periodo que por omisión abarca del primer al último día con ventas. Debajo se muestran cuatro indicadores del periodo elegido: total vendido, ganancia real, número de ventas y número de productos en alerta. El total y la ganancia salen de \texttt{fn\_ventas\_periodo}, la misma función que pide el requerimiento de ventas por fecha.
+
+	\subsection{Ingresos por día}
+
+	Es una gráfica de barras agrupadas con una pareja de barras por día: el monto vendido en azul oscuro y la ganancia real en azul claro. Separar las dos cifras deja ver que un día con muchas ventas no siempre deja mucha ganancia. Las recargas, por ejemplo, se venden caras pero dejan poco margen, y por eso el 12 de noviembre casi no tiene barra de ganancia. Al pasar el cursor sobre una barra aparece la cifra exacta. La gráfica respeta el periodo seleccionado.
+
+	\subsection{Top 10 de productos más vendidos}
+
+	Es una gráfica de barras horizontales con los diez productos que más piezas han vendido, del mayor al menor. Se ordena por piezas vendidas, que es lo que sirve para decidir qué resurtir. El monto vendido de cada producto aparece al pasar el cursor. Con los datos de prueba encabezan la lista las impresiones en blanco y negro y a color, que se venden por hoja.
+
+	\subsection{Productos no disponibles o con bajo stock}
+
+	Es una lista de alertas que sale de \texttt{fn\_productos\_stock\_bajo}. Los productos con stock cero aparecen en rojo como agotados y los que tienen una o dos piezas aparecen en amarillo con las piezas que quedan. Si ningún producto está por debajo de tres piezas se muestra un mensaje en verde.
+
+
 	% ==================================================
 	% 6. MATRIZ DE PRUEBAS
 	% ==================================================
