@@ -10,7 +10,6 @@
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
 \usepackage{booktabs}
-\usepackage{listings}
 
 \definecolor{unamblue}{RGB}{0,51,102}
 \definecolor{unamgold}{RGB}{153,126,48}
@@ -27,17 +26,7 @@
 		\usebeamerfont{frametitle}\insertframetitle
 	\end{beamercolorbox}}
 
-\lstset{
-	language=SQL,
-	basicstyle=\ttfamily\scriptsize,
-	keywordstyle=\color{unamblue}\bfseries,
-	commentstyle=\color{gray},
-	showstringspaces=false,
-	extendedchars=true,
-	literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
-}
-
-\title{Inventory and sales system for a stationery store chain}
+\title{Inventory and sales control for your stationery store chain}
 \subtitle{Proposed solution}
 \author{Team 04}
 \institute{Final project, Databases \\ School of Engineering, UNAM \\ Professor: Ing. Fernando Arreola Franco}
@@ -46,227 +35,209 @@
 \begin{document}
 
 % ======================================================================
-% Speaker 1 (Díaz Díaz Mario): introduction, problem and entity relationship model
+% Speaker 1 (Díaz Díaz Mario): introduction, problem and proposal
 % ======================================================================
 
 \begin{frame}
 	\titlepage
-	\note{Speaker 1. Good morning. We are Team 04, and over the next few minutes we will present the system we built for a chain of stationery stores. Each of us will explain one part, starting with the database design and ending with the dashboard, and at the end we will give a live demonstration.}
+	\note{Speaker 1. Good morning, and thank you for having us. We are Team 04. Over the next few minutes we will show you how your chain can know, at any moment, what is in the warehouse, what was sold and how much it earned. At the end you will see it running.}
 \end{frame}
 
-\begin{frame}{The client's problem}
+\begin{frame}{What it costs your business today}
 	\begin{itemize}
-		\item The chain sells gifts, stationery, printing services and phone top-ups.
-		\item It needs suppliers, customers, inventory and sales stored in one place.
-		\item The business rules must live in the database:
-		\begin{itemize}
-			\item subtract stock with every sale and cancel the sale if the product runs out,
-			\item warn when fewer than 3 units are left,
-			\item compute totals, profit per period and profit per product,
-			\item produce the information for an invoice.
-		\end{itemize}
-		\item A dashboard with revenue versus profit, a top 10 and products about to run out.
+		\item Suppliers, customers, inventory and sales are kept in different places.
+		\item A product can be sold after the warehouse has run out of it.
+		\item Nobody finds out in time that something is running low.
+		\item You know what goes into the register, but real profit is worked out by hand.
 	\end{itemize}
-	\note{Speaker 1. Our client is a chain that sells four kinds of products, and right now its information is scattered. They asked us for two things. The first was a database that stores everything and also enforces their rules: inventory goes down on its own with each sale, a sale is cancelled if the product runs out, the system warns when fewer than three units are left, and totals and profits are calculated automatically. The second was a dashboard to follow how sales are going. We decided to put every one of those rules in PostgreSQL.}
+	\note{Speaker 1. Your chain sells four lines: gifts, stationery, printing and phone top-ups. Each line leaves a different margin. Right now the data on suppliers, customers, inventory and sales lives in separate places, and that has a cost. Things get sold after they ran out. Shortages show up with the customer already at the counter, and the question of how much the stores made this week, which should take a minute, turns into hours of arithmetic.}
 \end{frame}
 
-\begin{frame}{Entity relationship model}
-	\centering
-	\includegraphics[height=0.78\textheight]{../Modelado/MER/PapeleriaProyecto_Equipo4.png}
-	\note{Speaker 1. This is the conceptual model, drawn in Draw.io using Chen notation. We have four strong entities: supplier, product, customer and sale. Product is related to supplier through supplies and to sale through includes, and both relationships are many to many. Phone numbers and email addresses are multivalued, and the four product types form a total, disjoint hierarchy. Includes stores the price and cost at the moment of the sale, so a later price change does not alter the profit of past sales. I'll hand it over to my teammate, who will explain the relational model.}
-\end{frame}
-
-% ======================================================================
-% Speaker 2 (Cruz Macedo Samuel Santiago): relational model, dependencies and normalization
-% ======================================================================
-
-\begin{frame}{Relational model}
-	\centering
-	\includegraphics[height=0.78\textheight]{../Modelado/MR/PapeleriaProyecto_Equipo4.jpg}
-	\note{Speaker 2. We built the relational model in ER/Studio. The multivalued attributes became the supplier phone and customer email tables, and the many to many relationships became the supplies and includes tables. Since the product subtypes have no attributes of their own, we merged them into product with a product type column. Sale uses a numeric identifier as its primary key and keeps the VENT number as a unique key.}
-\end{frame}
-
-\begin{frame}{Functional dependencies and normalization}
+\begin{frame}{What we propose}
+	A single system for the whole chain that:
+	\vspace{2mm}
 	\begin{itemize}
-		\item 1NF: atomic values; phone numbers and emails in their own tables.
-		\item 2NF: in INCLUYE, quantity, price and cost depend on the product and sale pair.
-		\item 3NF and BCNF: we removed the \textit{utilidad} (profit) column, which depended on two non-key columns.
-		\item Two accepted exceptions:
-		\begin{itemize}
-			\item $cp \rightarrow estado$, because the address is a composite attribute of its own,
-			\item $\{cantidad, precio\_unitario\} \rightarrow total\_por\_articulo$, required by the specification and maintained by a trigger.
-		\end{itemize}
+		\item brings your information together in one place,
+		\item applies your sales rules automatically at every register,
+		\item shows you on a dashboard how much you sell, how much you earn and what you are missing.
 	\end{itemize}
-	\note{Speaker 2. Using the functional dependency diagram, we went through the tables one at a time. Every column is atomic, and the tables with composite keys have no partial dependencies. Our first version had profit as a column. It depended on the sale price and the purchase price, neither of which is a key, so we dropped it, and now a function calculates it. We kept two exceptions on purpose. One is zip code determining state, which the course accepts inside the address. The other is the total per item, which the specification asks us to store. That total is calculated by a trigger, so nobody enters it by hand, and my teammate will tell you about that next.}
+	\vspace{4mm}
+	It runs on the internet and opens in any web browser.
+	\note{Speaker 1. We propose one system for every branch. It stores each piece of information once. The business rules, such as taking items out of inventory or warning about a shortage, are carried out by the system itself on every sale, so the cashier does not have to remember them. On top of that there is a dashboard the owner can check from a phone. My teammate will explain what information it keeps.}
 \end{frame}
 
 % ======================================================================
-% Speaker 3 (Arzate Ríos Adrián Axel): triggers, alerts and functions
+% Speaker 2 (Arzate Ríos Adrián Axel): information, inventory and queries
 % ======================================================================
 
-\begin{frame}{Triggers on INCLUYE}
+\begin{frame}{All your information in one place}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\textbf{Suppliers}
+			\begin{itemize}
+				\item Company name, address and phone numbers.
+			\end{itemize}
+			\vspace{2mm}
+			\textbf{Customers}
+			\begin{itemize}
+				\item Tax ID (RFC), name, address and email addresses.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\textbf{Inventory}
+			\begin{itemize}
+				\item Barcode, photo, cost, purchase date and units in stock.
+			\end{itemize}
+			\vspace{2mm}
+			\textbf{Sales}
+			\begin{itemize}
+				\item Sale number, date, items and totals.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+	\vspace{5mm}
+	Each piece of data is entered once. If a price goes up, past sales keep the price they were made at.
+	\note{Speaker 2. We started by listening to what the chain needed to keep. For suppliers we store the company name, address and phone numbers, for customers the tax ID, address and at least one email, and for inventory the barcode, the photo, what it cost, when it was bought and how many units there are. Each piece of data lives in one place. That way there are never two versions of the same address. A sale, for its part, keeps that day's price and cost, so if a notebook goes up in December, November's profit stays the same.}
+\end{frame}
+
+\begin{frame}{Inventory that looks after itself}
+	\begin{itemize}
+		\item Every sale takes the units sold out of stock right away.
+		\item If a sale would leave a product at zero, the whole sale stops and says why.
+		\item When the sale closes, it warns you if fewer than 3 units are left.
+		\item Two registers selling the same product at the same time never take out too much.
+	\end{itemize}
+	\note{Speaker 2. When something is sold, the units leave inventory at that moment. If the sale would leave a product at zero, the system stops the entire sale, with a message saying which product is short and how many units there are. When a sale closes and fewer than three units remain, an alert comes up so the product can be restocked. And if two registers sell the same product at once, one waits for the other, so the stock count always adds up.}
+\end{frame}
+
+\begin{frame}{The answers you need, right away}
 	\begin{center}
-		\small\begin{tabular}{lll}
+		\begin{tabular}{p{5.6cm} p{7.6cm}}
 			\toprule
-			\textbf{When} & \textbf{Trigger} & \textbf{What it does} \\
+			\textbf{You ask} & \textbf{The system answers} \\
 			\midrule
-			1 (BEFORE) & trg\_stock\_incluye & Copies prices, validates and subtracts stock \\
-			2 (BEFORE) & trg\_total\_por\_articulo & cantidad $\times$ precio\_unitario \\
-			3 (AFTER) & trg\_total\_venta & Recomputes the sale total \\
-			On commit & trg\_alerta\_stock & Alert if fewer than 3 units are left \\
+			What did this customer buy? & A receipt with the customer, items and totals, with what you need to invoice. \\
+			How much did I sell and earn? & For one day or any period you choose. \\
+			What is about to run out? & The products with fewer than 3 units. \\
+			How much does this product earn me? & Its profit, from the barcode alone. \\
 			\bottomrule
 		\end{tabular}
 	\end{center}
-	\vspace{3mm}
-	BEFORE triggers on a table run in alphabetical order by name.
-
-	\vspace{2mm}
-	Separately, two deferred triggers require at least one email per customer and one phone number per supplier.
-	\note{Speaker 3. Every time an item is added to a sale, three processes fire. The first copies the product's price and cost, checks that there is enough stock and subtracts it. The second calculates the item total. The third runs after the row is saved and recalculates the total for the whole sale. When the sale is committed, a fourth trigger checks whether fewer than three units are left and issues the alert. Order matters here. PostgreSQL runs BEFORE triggers in alphabetical order, which is why the stock trigger goes first and the total is calculated with the correct price. We also have two deferred triggers that check that each customer has at least one email and each supplier at least one phone number, something a foreign key cannot require.}
-\end{frame}
-
-\begin{frame}[fragile]{Sale cancellation}
-\begin{lstlisting}
-stock_restante := producto_vendido.stock - cantidad_a_descontar;
-
-if stock_restante <= 0 then
-  raise exception 'Venta cancelada: hay % pieza(s) de "%" y se piden %, ...';
-end if;
-
-update producto set stock = stock_restante where id_producto = new.id_producto;
-\end{lstlisting}
-	\vspace{2mm}
-	The alert for fewer than 3 units is raised when the sale is committed (\texttt{trg\_alerta\_stock}).
-	\note{Speaker 3. Here is the core of the rule. The specification says that if stock reaches zero, the transaction must be aborted. We took that literally. If the sale would leave the stock at zero or below, an exception is raised and the entire sale is rolled back. The alert for fewer than three units waits until the sale is committed, because the specification asks for it once the order is complete. The product stays locked until the transaction ends, so two simultaneous sales cannot subtract from the same stock. Nobody can manually change the prices or the product of an item that has already been sold, either.}
-\end{frame}
-
-\begin{frame}{Functions and views}
-	\begin{tabular}{p{5.8cm} p{7.4cm}}
-		\toprule
-		\textbf{Object} & \textbf{Requirement it covers} \\
-		\midrule
-		vista\_factura & Information laid out like an invoice \\
-		fn\_ventas\_periodo(inicio, fin) & Total sold and profit for a date or period \\
-		fn\_productos\_stock\_bajo() & Products with fewer than 3 units \\
-		fn\_utilidad\_producto(código) & Profit of a product by barcode \\
-		\bottomrule
-	\end{tabular}
-	\note{Speaker 3. Each query requirement was solved with either a function or a view. The invoice view brings together the sale data, the customer data and every item. The sales by period function takes one or two dates and returns the amount sold and the profit, which is calculated with the prices stored at the time of sale. The low stock function returns the products with fewer than three units, and the profit function takes a barcode. I'll now hand it over to my teammate.}
+	\note{Speaker 2. These are the four questions a store manager asks every day. For each sale the system puts together a receipt with the customer's details, each item and the total, ready to be used for the invoice. If you want to know how much you sold and earned, you pick a day or a date range and the answer is there. You can also ask for the list of what is about to run out, or scan a barcode and see how much that product leaves you. Now my teammate will tell you how we take care of each sale.}
 \end{frame}
 
 % ======================================================================
-% Speaker 4 (García Olvera José Ignacio): folio, dashboard views and indexes
+% Speaker 3 (García Olvera José Ignacio): orderly sales and complete data
 % ======================================================================
 
-\begin{frame}{Folio and dashboard views}
+\begin{frame}{Every sale in order}
 	\begin{itemize}
-		\item \textbf{trg\_folio\_venta}: the folio always comes from the sequence, with at least 3 digits.
-		\begin{itemize}
-			\item VENT-001, VENT-042, VENT-1000.
-			\item A folio typed by hand is replaced, and after that it can no longer be changed.
-			\item \textit{total\_venta} can only be changed by the totals trigger.
-		\end{itemize}
-		\item \textbf{vista\_ventas\_por\_dia}: amount sold and profit for each day.
-		\item \textbf{vista\_top\_productos}: the 10 products with the most units sold.
+		\item Automatic, consecutive sale numbers: VENT-001, VENT-002 and on past VENT-1000.
+		\item Once recorded, the sale number cannot be changed.
+		\item Totals are calculated by the system and nobody can type them in.
 	\end{itemize}
-	\note{Speaker 4. The folio for each sale is built by a trigger from the sales sequence: VENT, a hyphen and the number with at least three digits, so VENT-999 is followed by VENT-1000. If someone sends a folio typed by hand, it gets replaced, because it could clash with one the sequence generates later on, and once it is saved it cannot be changed. The same trigger prevents anyone from entering the sale total by hand. For the dashboard we created two views. One has the amount sold and the profit for each day, and the other lists the ten best selling products, so the dashboard never repeats a calculation.}
+	\vspace{4mm}
+	The report and the cash count always match.
+	\note{Speaker 3. Each sale gets its number on its own, with the VENT prefix and a consecutive number. There are no repeated numbers, and the sequence keeps going without trouble past sale one thousand. That number can no longer be edited. The same goes for totals: the system multiplies quantity by price and adds up the sale, and if someone tries to type a total by hand, the change is rejected. For you, that means the cash count and the report always agree.}
 \end{frame}
 
-\begin{frame}{Indexes}
+\begin{frame}{Complete data and fast lookups}
 	\begin{itemize}
-		\item \textbf{incluye(id\_venta)}, B-tree
-		\begin{itemize}
-			\item The primary key is ordered by (id\_producto, id\_venta), so it is no help when searching by sale.
-			\item The totals trigger searches by sale for every item sold.
-		\end{itemize}
-		\item \textbf{venta(fecha\_venta)}, B-tree
-		\begin{itemize}
-			\item fn\_ventas\_periodo filters by range with BETWEEN.
-			\item The revenue chart groups by day.
-			\item B-tree is the index type that handles ranges and sorting.
-		\end{itemize}
+		\item Every customer has at least one email address on file.
+		\item Every supplier has at least one phone number.
+		\item Lookups by sale and by date are ready for thousands of sales.
 	\end{itemize}
-	\note{Speaker 4. The specification asked for at least one justified index, and we created two. The first one is on the sale identifier in includes. That table's primary key starts with the product, so it does not help find the items of a given sale, and the totals trigger performs exactly that search every time something is sold. The second is on the sale date, because the period queries work with date ranges. Both are B-tree, which is the PostgreSQL index type that handles ranges. Now my teammate will talk about the test data and how we tested the system.}
+	\note{Speaker 3. If a customer has no email, their invoice never reaches them. So the system will not save a customer without at least one email, or a supplier without a phone number to place orders. We also planned for growth. The most frequent lookups, the items of a sale and the sales in a period, take a fast path, so the system stays quick as sales go from hundreds to thousands. My teammate will tell you how we put it to the test.}
 \end{frame}
 
 % ======================================================================
-% Speaker 5 (Ferrer Cordero José Manuel): test data, testing and deployment
+% Speaker 4 (Ferrer Cordero José Manuel): a simulated month of operation
 % ======================================================================
 
-\begin{frame}{Test data}
+\begin{frame}{We tested it with a month of operation}
 	\begin{itemize}
-		\item 5 suppliers, 5 customers and 24 products across the four types.
-		\item 34 sales from November 10 to November 28, 2026.
-		\item Loaded in a single transaction, following the foreign key order.
-		\item The database assigns the totals and the VENT folio.
-		\item One product deliberately sold out and others left with 1 or 2 units, to trigger alerts.
+		\item 5 suppliers, 5 customers and 24 products across the four lines.
+		\item 34 sales between November 10 and 28.
+		\item Some products were left almost sold out on purpose, to see the alerts.
 	\end{itemize}
-	\note{Speaker 5. To test the system we loaded sample data: 24 products and 34 sales during November. The script follows the foreign key order and runs inside a transaction, which is rolled back entirely if a single row fails. Sales are inserted without a folio or a total, since the database assigns those. We left one product sold out and others with very few units so that the dashboard would have alerts to display, and as soon as the load is committed, the alert for the scientific calculator appears.}
+	\vspace{4mm}
+	\begin{center}
+		\Large \$6,437 sold \quad\textbar\quad \$2,263 real profit
+	\end{center}
+	\note{Speaker 4. Before showing it to you, we simulated almost a month at one branch. We registered five suppliers, five customers and twenty-four products from the four lines, and recorded thirty-four sales between November tenth and twenty-eighth. We left some products with one or two units, and one sold out, to check that the alerts would appear, and they did. In that period the store sold six thousand four hundred thirty-seven pesos and earned two thousand two hundred sixty-three, about thirty-five pesos out of every hundred. That is the figure that takes hours to get today.}
 \end{frame}
 
-\begin{frame}{Testing and deployment}
+% ======================================================================
+% Speaker 5 (Cruz Macedo Samuel Santiago): guarantee and delivery
+% ======================================================================
+
+\begin{frame}{Tested before it reaches your stores}
+	\begin{itemize}
+		\item 29 tests that check every rule: stock, cancellations, alerts, sale numbers, totals and profit.
+		\item Each result is compared against calculations done by hand.
+		\item All 29 pass.
+		\item They can be run again at any time without touching your information.
+	\end{itemize}
+	\note{Speaker 5. We wrote twenty-nine tests, one for each thing the system promises: that it takes out stock correctly, that it stops a sale that would empty a product, that it warns in time, that sale numbers never repeat, and that profit comes out the same as when we worked it out by hand. All twenty-nine pass. They can be run again at any time on the real information, because when they finish everything is left as it was.}
+\end{frame}
+
+\begin{frame}{What you receive}
+	\begin{itemize}
+		\item The system running on the internet, ready to use.
+		\item A step by step installation guide, in case you prefer it on your own computer.
+		\item The document with the design and the test results.
+		\item The tests, to check the system after any change.
+	\end{itemize}
+	\note{Speaker 5. This is what the chain takes home. The system is already published on the internet and can be used starting today. If at some point you would rather have it on an office computer, the guide explains each step and the installation takes a few minutes. We also hand over the full document and the tests, so anyone who maintains it can confirm that everything still works. I'll hand it over to my teammate, who will show you the dashboard.}
+\end{frame}
+
+% ======================================================================
+% Speaker 6 (Basilio Illescas Andrés): dashboard, access and closing
+% ======================================================================
+
+\begin{frame}{Your business at a glance}
 	\begin{columns}[T]
 		\begin{column}{0.5\textwidth}
-			\textbf{29 automated tests}
+			\textbf{What you see}
 			\begin{itemize}
-				\item Triggers: prices, totals, stock, cancellation, adjustment and deletion.
-				\item Functions and views checked against results calculated by hand.
-				\item Constraints, the folio and data that cannot be entered by hand.
-				\item Run inside a transaction with ROLLBACK.
+				\item Amount sold, profit and number of sales for the period you choose.
+				\item Each day's revenue next to the real profit.
 			\end{itemize}
 		\end{column}
 		\begin{column}{0.5\textwidth}
-			\textbf{Deployment}
+			\textbf{What helps you decide}
 			\begin{itemize}
-				\item Development: \texttt{docker compose up -d}
-				\item Loads the scripts in order on startup.
-				\item In the cloud: PostgreSQL on Neon and the dashboard on Streamlit Community Cloud.
-				\item \url{papeleria-equipo04.streamlit.app}
+				\item The 10 best selling products.
+				\item Sold out in red and running low in yellow.
 			\end{itemize}
 		\end{column}
 	\end{columns}
-	\note{Speaker 5. To confirm that everything works, our team wrote 29 automated tests in SQL. They cover every trigger, including the cancellation of a sale that would leave the product out of stock. They also check each function and view against results we calculated by hand, along with the integrity constraints and the VENT folio, including the step from VENT-999 to VENT-1000. The tests run inside a transaction that is rolled back at the end, so they can be executed on the real database without changing it. All 29 pass. For development, Docker Compose is enough: a single command starts PostgreSQL with the scripts loaded in order, plus the dashboard. For the client, we published it in the cloud, with the database on Neon, a managed PostgreSQL service, and the dashboard on Streamlit Community Cloud. The full checklist is in the written document. I'll hand it over to my teammate, who will show you the dashboard.}
+	\vspace{6mm}
+	\centering\Large\textbf{Live demonstration}
+	\note{Speaker 6. Let me show you the dashboard live. At the top I choose the period and four figures appear: amount sold, profit, number of sales and how many products need attention. In the chart each day has two bars, what came in and what was actually earned. Look at the phone top-ups, they sell a lot and leave very little. Below is the top 10, led by printing, and on the right are the alerts: sold out in red and one or two units left in yellow. If I record a sale now and reload, it is already there.}
 \end{frame}
 
-% ======================================================================
-% Speaker 6 (Basilio Illescas Andrés): dashboard and closing
-% ======================================================================
-
-\begin{frame}{Dashboard}
-	\begin{columns}[T]
-		\begin{column}{0.5\textwidth}
-			\textbf{Architecture}
-			\begin{itemize}
-				\item PostgreSQL 16 holding all the logic.
-				\item Python, Streamlit and Altair for the interface.
-				\item Opens in any web browser.
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.5\textwidth}
-			\textbf{Contents}
-			\begin{itemize}
-				\item Indicators for the selected period.
-				\item Daily revenue versus actual profit.
-				\item Top 10 best selling products.
-				\item Products that are sold out or low on stock.
-			\end{itemize}
-		\end{column}
-	\end{columns}
-	\vspace{5mm}
-	\centering\textbf{Live demonstration}
-	\note{Speaker 6. The dashboard is built in Python with Streamlit, and it takes its figures from the views and functions in the database. Let me show you live. At the top you have the period filter and the indicators. In the revenue chart each day has two bars, the amount sold and the actual profit, and you can see that phone top-ups sell a lot but leave a small margin. Below is the top 10, led by printing services, and on the right are the alerts: the sold out product in red and those with fewer than three units in yellow. If I register a sale now and reload the page, the dashboard already shows it.}
-\end{frame}
-
-\begin{frame}{Conclusions}
+\begin{frame}{Available wherever you are}
 	\begin{itemize}
-		\item The business rules live in the database, and no application can bypass them.
-		\item Storing the price of each sale keeps historical profit correct.
-		\item The dashboard never repeats a calculation done in the database.
-		\item Automated tests and Docker let anyone install and verify the system in minutes.
+		\item Opens in the browser of a computer, tablet or phone, with nothing to install.
+		\item Your information travels encrypted.
+		\item Every time you open it you see the current figures.
 	\end{itemize}
-	\vspace{5mm}
-	\centering\Large Thank you. Any questions?
-	\note{Speaker 6. To close, the main point is that the database rejects the sale of a sold out product, whatever program the sale comes from. And since it stores the price of each sale, the profit from previous months stays the same when a price goes up. Thank you very much for your attention. We are happy to answer your questions.}
+	\vspace{6mm}
+	\centering\Large\texttt{papeleria-equipo04.streamlit.app}
+	\note{Speaker 6. The dashboard is published on the internet at this address. You can open it from the office, from a branch or from your phone, without installing any program. The connection between the dashboard and the chain's information is encrypted, and every time someone opens it they see the figures of that moment.}
+\end{frame}
+
+\begin{frame}{Why choose us}
+	\begin{itemize}
+		\item Your rules are followed on every sale, whoever makes it.
+		\item You know your real profit, day by day.
+		\item You hear about a shortage before the customer does.
+		\item A tested system, ready to use today.
+	\end{itemize}
+	\vspace{6mm}
+	\centering\Large Thank you. Questions?
+	\note{Speaker 6. To wrap up, with this system your business rules are followed in every branch and by every cashier. You see what you earn alongside what you sell, and you hear about a shortage before a customer asks for that product. It is tested and it is running. Thank you very much for your time. We are happy to answer your questions.}
 \end{frame}
 
 \end{document}
