@@ -217,6 +217,35 @@
 		\bottomrule
 	\end{longtable}
 
+	\subsection*{Herramientas y por qué las elegimos}
+
+	Estas son las herramientas que usamos y el motivo de cada elección.
+
+	\begin{longtable}{p{3.2cm} p{3.6cm} p{9.2cm}}
+		\toprule
+		\textbf{Herramienta} & \textbf{Uso} & \textbf{Por qué} \\
+		\midrule
+		\endhead
+		PostgreSQL 16 & Motor de la base de datos & El enunciado pide resolver los requerimientos con PL/pgSQL. Además ofrece disparadores de restricción diferidos, que usamos para lanzar la alerta de stock al confirmar la venta y para exigir un correo por cliente, y secuencias para el folio \texttt{VENT}. \\
+		Draw.io & Modelo entidad relación & Es gratuito, corre en el navegador y tiene las figuras de la notación de Chen. Su archivo es texto, así que GitHub muestra qué cambió entre una versión del MER y la siguiente. \\
+		ER/Studio & Modelo relacional & Es la herramienta que usamos en el curso. Deja definir llaves, tipos de dato y restricciones \texttt{CHECK} en el mismo modelo, y de ahí salió la estructura del script de creación. \\
+		GitHub & Repositorio del equipo & Lo pide el enunciado. Cada integrante subió su parte en commits pequeños, y el historial deja ver quién hizo cada pieza y en qué orden. \\
+		Overleaf & Redacción del documento & El documento tenía que ser en LaTeX y lo escribimos entre seis personas. En Overleaf varios editan a la vez y todos ven el mismo PDF compilado. \\
+		Docker Compose & Entorno de desarrollo y pruebas & Con un archivo y un comando se levanta PostgreSQL con los cuatro scripts cargados en orden, junto con el dashboard. Todo el equipo trabajó con la misma versión de la base, y cualquiera puede reproducir el sistema en otra computadora sin instalar PostgreSQL ni Python. \\
+		Neon & Base de datos en la nube & Es PostgreSQL administrado, por lo que los mismos scripts corren sin cambios. Su plan gratuito alcanza para este volumen de datos, cifra las conexiones con TLS y no hay que mantener un servidor. Cuando no recibe consultas se suspende y vuelve a responder en segundos con la siguiente. \\
+		Python y Streamlit & Dashboard & Streamlit arma una página web a partir de un archivo de Python, sin escribir HTML ni JavaScript, y el dashboard quedó en unas cien líneas. \\
+		Streamlit Community Cloud & Publicación del dashboard & Publica la aplicación gratis directamente desde el repositorio de GitHub y guarda los datos de conexión como secretos, fuera del código. \\
+		Altair & Gráficas & Las gráficas se describen de forma declarativa. Así fue sencillo poner, para cada día, la barra del monto vendido junto a la de la ganancia. \\
+		psycopg & Conexión de Python con PostgreSQL & Es la biblioteca de referencia para PostgreSQL en Python. Lee las variables de entorno estándar (\texttt{PGHOST}, \texttt{PGUSER}, etc.), de modo que el mismo código se conecta a Docker o a Neon sin modificarse. \\
+		\bottomrule
+	\end{longtable}
+
+	Separamos la base y el dashboard en dos servicios a propósito. Las reglas del negocio viven en la base, y el dashboard solo consulta vistas y funciones. Si mañana la cadena quisiera otro proveedor para la base, o un servidor propio, bastaría con cambiar los datos de conexión del dashboard.
+
+	\subsection*{Cómo se desarrolló la solución}
+
+	Primero leímos los requerimientos y separamos lo que había que guardar de lo que la base tenía que hacer por sí sola. Con lo primero salió el MER en Draw.io, que después pasamos al modelo relacional en ER/Studio. Antes de escribir una sola tabla revisamos las dependencias funcionales y normalizamos, y en esa revisión quitamos la columna de utilidad. Luego vino el script de creación, seguido de la programación: cada requerimiento de comportamiento se volvió un disparador, una función o una vista. Ahí se fue la mayor parte del tiempo. En paralelo armamos los datos de prueba, que crecieron hasta 34 ventas para que el dashboard tuviera algo que mostrar. Las 29 pruebas automáticas se escribieron contra esos mismos datos, y cada vez que alguien cambiaba un script las volvíamos a correr en Docker. El dashboard llegó al final, cuando las vistas ya estaban probadas. Por último publicamos la base en Neon, corrimos ahí las 29 pruebas y conectamos el dashboard publicado en Streamlit Community Cloud.
+
 	\subsection*{Participación de cada integrante}
 
 	\begin{itemize}
