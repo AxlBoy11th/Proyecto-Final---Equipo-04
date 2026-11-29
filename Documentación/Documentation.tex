@@ -216,6 +216,35 @@
 		\bottomrule
 	\end{longtable}
 
+	\subsection*{Tools and why we chose them}
+
+	These are the tools we used and the reason behind each choice.
+
+	\begin{longtable}{p{3.2cm} p{3.6cm} p{9.2cm}}
+		\toprule
+		\textbf{Tool} & \textbf{Use} & \textbf{Why} \\
+		\midrule
+		\endhead
+		PostgreSQL 16 & Database engine & The assignment asks for the requirements to be solved with PL/pgSQL. It also offers deferred constraint triggers, which we used to raise the stock alert when the sale is committed and to require an email for every customer, and sequences for the \texttt{VENT} sale number. \\
+		Draw.io & Entity relationship model & It is free, runs in the browser and has the shapes for Chen notation. Its file is plain text, so GitHub shows what changed between one version of the ER model and the next. \\
+		ER/Studio & Relational model & It is the tool we used in the course. It lets us define keys, data types and \texttt{CHECK} constraints in the same model, and the structure of the creation script came from it. \\
+		GitHub & Team repository & The assignment requires it. Each member uploaded their part in small commits, and the history shows who built each piece and in what order. \\
+		Overleaf & Writing the document & The document had to be in LaTeX and six people wrote it. In Overleaf several people can edit at once and everyone sees the same compiled PDF. \\
+		Docker Compose & Development and test environment & One file and one command start PostgreSQL with the four scripts loaded in order, plus the dashboard. The whole team worked on the same version of the database, and anyone can reproduce the system on another computer without installing PostgreSQL or Python. \\
+		Neon & Database in the cloud & It is managed PostgreSQL, so the same scripts run unchanged. Its free plan is enough for this amount of data, it encrypts connections with TLS and there is no server to maintain. When it gets no queries it suspends itself, and it answers again within seconds on the next one. \\
+		Python and Streamlit & Dashboard & Streamlit builds a web page from a Python file, with no HTML or JavaScript, and the dashboard ended up at about a hundred lines. \\
+		Streamlit Community Cloud & Publishing the dashboard & It publishes the app for free straight from the GitHub repository and keeps the connection settings as secrets, outside the code. \\
+		Altair & Charts & Charts are described declaratively. That made it easy to place, for each day, the bar for the amount sold next to the bar for the profit. \\
+		psycopg & Connecting Python to PostgreSQL & It is the reference PostgreSQL library for Python. It reads the standard environment variables (\texttt{PGHOST}, \texttt{PGUSER}, etc.), so the same code connects to Docker or to Neon without changes. \\
+		\bottomrule
+	\end{longtable}
+
+	We split the database and the dashboard into two services on purpose. The business rules live in the database, and the dashboard only queries views and functions. If the chain wanted a different database provider tomorrow, or its own server, changing the dashboard's connection settings would be enough.
+
+	\subsection*{How the solution was built}
+
+	First we read the requirements and separated what had to be stored from what the database had to do on its own. The first part gave us the ER model in Draw.io, which we then turned into the relational model in ER/Studio. Before writing a single table we went through the functional dependencies and normalized, and that review is where the profit column was dropped. Next came the creation script, followed by the programming: each behavior requirement became a trigger, a function or a view. Most of the time went there. Meanwhile we built the test data, which grew to 34 sales so the dashboard would have something to show. The 29 automated tests were written against that same data, and every time someone changed a script we ran them again in Docker. The dashboard came last, once the views had been tested. Finally we published the database on Neon, ran the 29 tests there and connected the dashboard published on Streamlit Community Cloud.
+
 	\subsection*{Contribution of each team member}
 
 	\begin{itemize}
