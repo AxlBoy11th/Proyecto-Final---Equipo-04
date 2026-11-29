@@ -519,9 +519,26 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 
 	\subsection{Arquitectura}
 
-	El sistema tiene una arquitectura cliente servidor de tres piezas. PostgreSQL 16 guarda los datos y toda la lógica del negocio: disparadores, funciones y vistas. El dashboard es una aplicación en Python 3.12 con Streamlit que se conecta a la base con la biblioteca psycopg, consulta las vistas y funciones y arma las gráficas con Altair. El usuario abre el dashboard desde cualquier navegador en el puerto 8501, sin instalar nada.
+	El sistema sigue una arquitectura cliente servidor de tres capas, y cada capa corre en una máquina distinta.
 
-	El dashboard no calcula totales ni ganancias. Las cifras salen de \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} y \texttt{fn\_productos\_stock\_bajo}, y lo único que consulta directo de una tabla es el número de ventas del periodo. Se recarga en cada visita y muestra el estado actual de la base. Los datos de conexión se toman de las variables de entorno estándar de PostgreSQL (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), y para apuntar el dashboard a otro servidor no hay que tocar el código. Para desarrollo y pruebas, las dos piezas corren en contenedores de Docker definidos en \texttt{docker-compose.yml}. Para el cliente se publican como dos servicios remotos: la base en Neon, un PostgreSQL administrado, y el dashboard en Streamlit Community Cloud, en \url{https://papeleria-equipo04.streamlit.app}, con la conexión cifrada entre ambos. El código está en \texttt{Dashboard/dashboard.py}.
+{\small
+	\begin{longtable}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4.4cm}}
+		\toprule
+		\textbf{Capa} & \textbf{Qué hace} & \textbf{En la nube} & \textbf{En desarrollo} \\
+		\midrule
+		\endhead
+		Cliente & Navegador del usuario. Muestra el tablero y manda el periodo elegido. & Cualquier navegador, en \url{https://papeleria-equipo04.streamlit.app} & \url{http://localhost:8501} \\
+		Servidor de aplicación & \texttt{Dashboard/dashboard.py} con Streamlit. Recibe la petición, consulta la base y arma las gráficas. & Streamlit Community Cloud & Contenedor \texttt{dashboard} (\texttt{python:3.12-slim}) \\
+		Servidor de base de datos & PostgreSQL 16 con las tablas, disparadores, funciones y vistas. & Neon & Contenedor \texttt{base\_de\_datos} (\texttt{postgres:16-alpine}) \\
+		\bottomrule
+	\end{longtable}
+	}
+
+	El navegador nunca se conecta a la base. Le pide la página al servidor de Streamlit, y es ese servidor el que abre la conexión a PostgreSQL con psycopg, ejecuta las consultas y regresa las gráficas ya armadas. La base atiende por la red a cualquier cliente que tenga su dirección y sus credenciales: el tablero es uno, \texttt{psql} es otro, y con el mismo mecanismo corrimos las pruebas.
+
+	Para la versión en la nube creamos en Neon un proyecto con PostgreSQL 16 y una base llamada \texttt{papeleria}. Ahí cargamos con \texttt{psql} los mismos cuatro scripts, en el mismo orden, usando la cadena de conexión que entrega Neon, y las 29 pruebas pasaron contra ese servidor. Neon solo acepta conexiones cifradas con TLS, así que el tablero se conecta con \texttt{PGSSLMODE=require}. El tablero se publicó en Streamlit Community Cloud desde el repositorio de GitHub, con \texttt{Dashboard/dashboard.py} como archivo principal y Python 3.12. Los datos de conexión (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD} y \texttt{PGSSLMODE}) se guardaron como secretos de la aplicación. Streamlit se los pasa al programa como variables de entorno y nunca aparecen en el repositorio, por eso el código es idéntico en las dos instalaciones.
+
+	El dashboard no calcula totales ni ganancias. Las cifras salen de \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} y \texttt{fn\_productos\_stock\_bajo}, y lo único que consulta directo de una tabla es el número de ventas del periodo. Como consulta la base en cada visita, una venta nueva aparece en cuanto se recarga la página.
 
 	\subsection{Indicadores y filtro de periodo}
 
@@ -611,7 +628,7 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 		\item Revisar que los puertos 5432 y 8501 estén libres. Si ya hay un PostgreSQL local en el 5432, cambiar en \texttt{docker-compose.yml} la línea \texttt{"127.0.0.1:5432:5432"} por \texttt{"127.0.0.1:5433:5432"}. La base solo escucha en la propia máquina, aunque el servidor tenga una dirección pública.
 		\item Clonar el repositorio y entrar a la carpeta:
 \begin{lstlisting}[language=bash,numbers=none]
-git clone https://github.com/AxlBoy11th/Proyecto-Final---Equipo-04.git
+git clone https://github.com/ProyectosAxel/Proyecto-Final---Equipo-04.git
 cd Proyecto-Final---Equipo-04
 \end{lstlisting}
 		\item Opcional: definir una contraseña propia para la base. Si no se define, se usa \texttt{papeleria}.
@@ -650,10 +667,10 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/programacion_proyecto_papeleria.
 psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/dml_proyecto_papeleria.sql
 psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 \end{lstlisting}
-		\item Instalar las dependencias del dashboard, indicar la conexión y arrancarlo:
+		\item Instalar las dependencias del dashboard, decirle a qué base conectarse y arrancarlo. \texttt{PGPASSWORD} es la contraseña que el usuario \texttt{postgres} tenga en la instalación local de quien despliega el sistema, no una contraseña del proyecto. Con Docker Compose este paso no hace falta, porque la contraseña ya viene definida en \texttt{docker-compose.yml}.
 \begin{lstlisting}[language=bash,numbers=none]
 pip install -r Dashboard/requirements.txt
-export PGHOST=localhost PGDATABASE=papeleria PGUSER=postgres PGPASSWORD=...
+export PGHOST=localhost PGDATABASE=papeleria PGUSER=postgres PGPASSWORD=contrasena_de_su_postgres
 streamlit run Dashboard/dashboard.py
 \end{lstlisting}
 	\end{enumerate}

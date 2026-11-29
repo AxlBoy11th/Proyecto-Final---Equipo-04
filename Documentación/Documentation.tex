@@ -518,9 +518,26 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 
 	\subsection{Architecture}
 
-	The system has a client server architecture with three pieces. PostgreSQL 16 stores the data and all the business logic: triggers, functions and views. The dashboard is a Python 3.12 application built with Streamlit. It connects to the database with the psycopg library, queries the views and functions, and draws the charts with Altair. The user opens the dashboard from any browser on port 8501, with nothing to install.
+	The system follows a three tier client server architecture, and each tier runs on a different machine.
 
-	The dashboard does not calculate totals or profits. Its figures come from \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} and \texttt{fn\_productos\_stock\_bajo}, and the only thing it reads straight from a table is the number of sales in the period. It reloads on every visit and shows the current state of the database. The connection settings come from the standard PostgreSQL environment variables (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD}), and pointing the dashboard at another server takes no code changes. For development and testing, the two pieces run in Docker containers defined in \texttt{docker-compose.yml}. For the client they are published as two remote services: the database on Neon, a managed PostgreSQL service, and the dashboard on Streamlit Community Cloud, at \url{https://papeleria-equipo04.streamlit.app}, with an encrypted connection between them. The code is in \texttt{Dashboard/dashboard.py}.
+{\small
+	\begin{longtable}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4.4cm}}
+		\toprule
+		\textbf{Tier} & \textbf{What it does} & \textbf{In the cloud} & \textbf{In development} \\
+		\midrule
+		\endhead
+		Client & The user's browser. It shows the dashboard and sends the chosen period. & Any browser, at \url{https://papeleria-equipo04.streamlit.app} & \url{http://localhost:8501} \\
+		Application server & \texttt{Dashboard/dashboard.py} with Streamlit. It takes the request, queries the database and builds the charts. & Streamlit Community Cloud & \texttt{dashboard} container (\texttt{python:3.12-slim}) \\
+		Database server & PostgreSQL 16 with the tables, triggers, functions and views. & Neon & \texttt{base\_de\_datos} container (\texttt{postgres:16-alpine}) \\
+		\bottomrule
+	\end{longtable}
+	}
+
+	The browser never connects to the database. It asks the Streamlit server for the page, and that server opens the connection to PostgreSQL with psycopg, runs the queries and sends back the finished charts. The database serves any client over the network that has its address and credentials: the dashboard is one, \texttt{psql} is another, and we ran the tests the same way.
+
+	For the cloud version we created a Neon project with PostgreSQL 16 and a database named \texttt{papeleria}. We loaded the same four scripts there with \texttt{psql}, in the same order, using the connection string Neon provides, and the 29 tests passed against that server. Neon only accepts TLS encrypted connections, so the dashboard connects with \texttt{PGSSLMODE=require}. The dashboard was published on Streamlit Community Cloud from the GitHub repository, with \texttt{Dashboard/dashboard.py} as the main file and Python 3.12. The connection settings (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD} and \texttt{PGSSLMODE}) were stored as the app's secrets. Streamlit hands them to the program as environment variables and they never appear in the repository, which is why the code is identical in both installations.
+
+	The dashboard does not calculate totals or profits. Its figures come from \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} and \texttt{fn\_productos\_stock\_bajo}, and the only thing it reads straight from a table is the number of sales in the period. Since it queries the database on every visit, a new sale shows up as soon as the page is reloaded.
 
 	\subsection{Indicators and period filter}
 
@@ -610,7 +627,7 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 		\item Check that ports 5432 and 8501 are free. If a local PostgreSQL is already using 5432, change the line \texttt{"127.0.0.1:5432:5432"} in \texttt{docker-compose.yml} to \texttt{"127.0.0.1:5433:5432"}. The database only listens on the machine itself, even if the server has a public address.
 		\item Clone the repository and go into the folder:
 \begin{lstlisting}[language=bash,numbers=none]
-git clone https://github.com/AxlBoy11th/Proyecto-Final---Equipo-04.git
+git clone https://github.com/ProyectosAxel/Proyecto-Final---Equipo-04.git
 cd Proyecto-Final---Equipo-04
 \end{lstlisting}
 		\item Optional: set your own password for the database. If none is set, \texttt{papeleria} is used.
@@ -649,10 +666,10 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/programacion_proyecto_papeleria.
 psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/dml_proyecto_papeleria.sql
 psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 \end{lstlisting}
-		\item Install the dashboard dependencies, set the connection and start it:
+		\item Install the dashboard dependencies, tell it which database to use and start it. \texttt{PGPASSWORD} is the password the \texttt{postgres} user has in the local installation of whoever deploys the system, not a project password. With Docker Compose this step is not needed, because the password is already set in \texttt{docker-compose.yml}.
 \begin{lstlisting}[language=bash,numbers=none]
 pip install -r Dashboard/requirements.txt
-export PGHOST=localhost PGDATABASE=papeleria PGUSER=postgres PGPASSWORD=...
+export PGHOST=localhost PGDATABASE=papeleria PGUSER=postgres PGPASSWORD=your_postgres_password
 streamlit run Dashboard/dashboard.py
 \end{lstlisting}
 	\end{enumerate}
