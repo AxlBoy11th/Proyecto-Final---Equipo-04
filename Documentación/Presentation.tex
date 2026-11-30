@@ -1,9 +1,5 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
-% To print each speaker's script below its slide,
-% uncomment the following line:
-% \setbeameroption{show notes}
-
 \usepackage[sfdefault]{FiraSans}
 \usepackage{FiraMono}
 \usepackage[utf8]{inputenc}
@@ -11,20 +7,28 @@
 \usepackage[english]{babel}
 \usepackage{booktabs}
 
-\definecolor{unamblue}{RGB}{0,51,102}
-\definecolor{unamgold}{RGB}{153,126,48}
+\definecolor{morado}{RGB}{88,40,140}
+\definecolor{lila}{RGB}{150,110,205}
+\definecolor{lavanda}{RGB}{243,238,250}
 
-\setbeamercolor{structure}{fg=unamblue}
-\setbeamercolor{frametitle}{fg=white,bg=unamblue}
-\setbeamercolor{title}{fg=unamblue}
-\setbeamercolor{item}{fg=unamgold}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{structure}{fg=morado}
+\setbeamercolor{frametitle}{fg=white,bg=morado}
+\setbeamercolor{title}{fg=morado}
+\setbeamercolor{subtitle}{fg=lila}
+\setbeamercolor{item}{fg=lila}
+\setbeamercolor{block title}{fg=white,bg=morado}
+\setbeamercolor{block body}{bg=lavanda}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hfill\small\color{gray}Team 04 \quad \insertframenumber\quad\vspace{2mm}}
+\setbeamertemplate{blocks}[rounded]
+\setbeamertemplate{footline}{\hfill\small\color{lila}Team 04 \quad \insertframenumber\quad\vspace{2mm}}
 \setbeamertemplate{frametitle}{%
 	\nointerlineskip
 	\begin{beamercolorbox}[wd=\paperwidth,ht=9mm,dp=3mm,leftskip=5mm]{frametitle}
 		\usebeamerfont{frametitle}\insertframetitle
 	\end{beamercolorbox}}
+
+\newcommand{\etapa}[1]{\hfill{\small\color{lila}#1}\par\vspace{1mm}}
 
 \title{Inventory and sales system}
 \subtitle{A proposal for the stationery store chain}
@@ -34,195 +38,348 @@
 
 \begin{document}
 
-% ======================================================================
-% Speaker 1 (Díaz Díaz Mario): introduction, current situation and proposal
-% ======================================================================
-
 \begin{frame}
 	\titlepage
-	\note{Speaker 1. Good morning. We are Team 04: Adrián, Andrés, Samuel, José Manuel, José Ignacio and me, Mario. We are here to present a system to run inventory and sales for the whole chain. At the end you will see it working.}
 \end{frame}
 
 \begin{frame}{How the stores work today}
 	\begin{itemize}
 		\item Suppliers, customers, inventory and sales are written down separately.
 		\item Sometimes a product is sold after the warehouse ran out of it.
-		\item A shortage shows up only when a customer asks for the product.
+		\item A shortage shows up when a customer asks for the product.
 		\item The week's profit comes from adding up numbers by hand.
 	\end{itemize}
-	\note{Speaker 1. The chain sells gifts, stationery, printing and phone top-ups, and each line leaves a very different margin: a hundred peso top-up leaves five, a forty-five peso notebook leaves twenty. Today that data is spread around. Things get sold after they ran out. And to know how much the stores made this week, somebody has to sit down with the receipts and a calculator.}
+	\vspace{4mm}
+	\begin{block}{Two products from your catalog}
+		A \$100 phone top-up leaves you \$5. A \$45 notebook leaves you \$20.
+	\end{block}
 \end{frame}
 
-\begin{frame}{Our proposal}
-	One system for every branch, used over the internet.
+\begin{frame}{Six stages, from the first conversation to the product}
+	\begin{enumerate}
+		\item Requirements analysis
+		\item Conceptual model
+		\item Relational model
+		\item Normalization
+		\item Physical design
+		\item Finished product
+	\end{enumerate}
 	\vspace{3mm}
-	\begin{itemize}
-		\item Each piece of data is entered once and everyone sees it.
-		\item The system applies the sales rules at every register.
-		\item The owner checks sales, profit and shortages on an up to date dashboard.
-	\end{itemize}
-	\note{Speaker 1. We propose a single system for the whole chain. Each piece of data is entered once. The rules, such as taking stock out of inventory or warning when something runs low, are applied by the system on every sale, so the cashier does not have to remember anything. And the owner gets a dashboard with the day's sales and profit that works on a phone. Adrián will explain what information it keeps.}
+	Each stage started from what the previous one left, from November 25 to 30.
 \end{frame}
 
-% ======================================================================
-% Speaker 2 (Arzate Ríos Adrián Axel): information, inventory and queries
-% ======================================================================
-
-\begin{frame}{The chain's information}
+\begin{frame}{Requirements analysis}
+	\etapa{Stage 1}
 	\begin{columns}[T]
-		\begin{column}{0.5\textwidth}
-			\textbf{Suppliers}
+		\begin{column}{0.48\textwidth}
+			\textbf{Data to store}
 			\begin{itemize}
-				\item Company name, address and phone numbers.
-			\end{itemize}
-			\vspace{2mm}
-			\textbf{Customers}
-			\begin{itemize}
-				\item Tax ID (RFC), name, address and email addresses.
+				\item Suppliers with company name, address and phone numbers.
+				\item Customers with tax ID (RFC), address and at least one email.
+				\item Products with barcode, photo, cost, purchase date and units in the warehouse.
+				\item Sales with sale number, date and items.
 			\end{itemize}
 		\end{column}
-		\begin{column}{0.5\textwidth}
-			\textbf{Inventory}
+		\begin{column}{0.48\textwidth}
+			\textbf{Rules the system follows on its own}
 			\begin{itemize}
-				\item Barcode, photo, cost, purchase date and units in the warehouse.
-			\end{itemize}
-			\vspace{2mm}
-			\textbf{Sales}
-			\begin{itemize}
-				\item Sale number, date, items and totals.
+				\item Take units out of stock on every sale.
+				\item Cancel a sale that would leave a product at zero.
+				\item Warn when fewer than 3 are left.
+				\item Work out totals, profit and per-unit profit.
+				\item Number sales as VENT-001.
 			\end{itemize}
 		\end{column}
 	\end{columns}
-	\vspace{5mm}
-	If a price goes up, earlier sales keep the price they were made at.
-	\note{Speaker 2. We started with the list of what had to be stored. For each supplier, the company name, address and phone numbers. For each customer, the tax ID, the address and at least one email. Inventory holds the barcode, a photo, what the product cost, the purchase date and how many units are in the warehouse, and each sale keeps its number, the date and the items the customer took. Each piece of data lives in one place. Sales also keep that day's price: if the notebook goes up to fifty pesos in December, November's profit stays put.}
 \end{frame}
 
-\begin{frame}{Inventory control}
+\begin{frame}{Conceptual model}
+	\etapa{Stage 2}
+	\centering
+	\includegraphics[height=0.68\textheight]{../Modelado/MER/PapeleriaProyecto_Equipo4.png}
+\end{frame}
+
+\begin{frame}{Four lines in one catalog}
+	\etapa{Stage 2}
 	\begin{itemize}
-		\item When something is sold, the units come out of stock at that moment.
-		\item A sale that would leave a product at zero is cancelled entirely, with a message saying what is missing.
-		\item If fewer than 3 units remain after the sale, an alert comes up.
-		\item With two registers selling the same product, the stock still adds up.
+		\item Gifts, stationery, printing and top-ups share the same data.
+		\item They all go in one catalog, each product tagged with its line.
+		\item Reports by line come out without merging four lists.
 	\end{itemize}
-	\note{Speaker 2. When the cashier records a sale, the units leave inventory right then, and if the sale would leave any product at zero, the system cancels the whole sale and says which product it is and how many units are left. There is a second rule for restocking. When the sale ends, if fewer than three units remain, an alert comes up. Two registers selling the same thing at once? One waits for the other to finish, and the stock adds up.}
+	\vspace{4mm}
+	\begin{block}{In the plan}
+		The four lines hang from Product, and each product belongs to exactly one line.
+	\end{block}
 \end{frame}
 
-\begin{frame}{Queries}
+\begin{frame}{Relational model}
+	\etapa{Stage 3}
+	The plan becomes a set of tables, similar to spreadsheets linked to each other.
+	\vspace{3mm}
+
+	\small
+	\begin{tabular}{l l l r}
+		\toprule
+		\multicolumn{4}{l}{\textbf{Sales}} \\
+		Number & Date & Customer & Total \\
+		\midrule
+		VENT-020 & Nov 21 & Sofía Hernández & \$990 \\
+		\bottomrule
+	\end{tabular}
+	\hspace{6mm}
+	\begin{tabular}{l l r r r}
+		\toprule
+		\multicolumn{5}{l}{\textbf{Items in each sale}} \\
+		Number & Product & Units & Price & Amount \\
+		\midrule
+		VENT-020 & Scientific calculator & 3 & \$290 & \$870 \\
+		VENT-020 & Notebook & 2 & \$45 & \$90 \\
+		VENT-020 & Letter folder & 6 & \$5 & \$30 \\
+		\bottomrule
+	\end{tabular}
+\end{frame}
+
+\begin{frame}{The price of the day}
+	\etapa{Stage 3}
 	\begin{itemize}
-		\item A receipt for each sale, with the details an invoice needs.
-		\item Sales and profit for one day or any period.
-		\item Products with fewer than 3 units.
-		\item The profit on a product, from its barcode.
+		\item Each item sold keeps the price and cost it had that day.
+		\item If the notebook goes up to \$50 in December, November's sales stay at \$45.
+		\item A price change never alters the profit of past months.
 	\end{itemize}
-	\note{Speaker 2. Every sale produces a receipt with the customer's tax ID and address, each item and the total, which is what you need to issue an invoice. You can ask for the amount sold and earned on one day or over a period, say November 1 to 30. There is a list of everything with fewer than three units. And with a barcode you can see how much each unit of a product leaves you. The notebook, for example, leaves twenty pesos. José Ignacio will go on with sales.}
 \end{frame}
 
-% ======================================================================
-% Speaker 3 (García Olvera José Ignacio): sale numbers, totals and required data
-% ======================================================================
-
-\begin{frame}{Sale numbers and totals}
+\begin{frame}{Normalization}
+	\etapa{Stage 4}
+	We went table by table checking which piece of data depends on which, so each thing is stored in one place.
+	\vspace{3mm}
 	\begin{itemize}
-		\item Every sale gets its number: VENT-001, VENT-002, and the same after 999.
-		\item Once a sale is recorded, its number cannot be changed.
-		\item The system calculates the totals. A total typed by hand is rejected.
+		\item A customer's address is fixed once and stays right in all their purchases.
+		\item We dropped the per-unit profit column. It is now worked out on the spot from current prices and never goes stale.
+		\item We kept two exceptions on purpose, justified in the document.
 	\end{itemize}
-	\note{Speaker 3. The system assigns the sale numbers: VENT, a hyphen and a consecutive number. We made sure VENT-1000 follows VENT-999, because an early version of ours had exactly that bug and the number repeated. Once saved, the number never changes. Totals work in a similar way. The system multiplies quantity by price and adds up the sale, and if someone tries to type a total by hand, the change is not saved. That way the cash count and the report give the same figure.}
 \end{frame}
 
-\begin{frame}{Customers, suppliers and growth}
+\begin{frame}{Physical design}
+	\etapa{Stage 5}
+	The plans are built in PostgreSQL, a free database engine with no license fees and almost thirty years of development.
+	\vspace{3mm}
 	\begin{itemize}
-		\item A customer cannot be saved without an email, or a supplier without a phone number.
-		\item The most frequent lookups are ready for thousands of sales.
+		\item A tax ID cannot repeat between two customers.
+		\item Each product has a unique barcode.
+		\item Prices above zero and warehouse units never negative.
+		\item Full address: street, number, neighborhood, postal code and state.
 	\end{itemize}
-	\note{Speaker 3. No customer can be saved without an email, because without one their invoice never arrives. The same goes for a supplier without a phone number to place orders. We also planned for the chain growing. The two lookups that happen most, the items in a sale and the sales in a date range, have a fast access path set up, so the system does not slow down once there are thousands of sales. José Manuel will tell you how we tested it.}
 \end{frame}
 
-% ======================================================================
-% Speaker 4 (Ferrer Cordero José Manuel): a simulated month of sales
-% ======================================================================
+\begin{frame}{Automatic sale numbers and totals}
+	\etapa{Stage 5}
+	\begin{itemize}
+		\item Every sale gets its consecutive number: VENT-001, VENT-002 and on past 999.
+		\item A recorded sale number cannot be changed.
+		\item The system multiplies units by price and adds up the whole sale.
+		\item A total typed by hand is rejected.
+	\end{itemize}
+\end{frame}
 
-\begin{frame}{A month of test sales}
+\begin{frame}{Complete customers and fast lookups}
+	\etapa{Stage 5}
+	\begin{columns}[T]
+		\begin{column}{0.36\textwidth}
+			\begin{itemize}
+				\item No customer is saved without an email, and no supplier without a phone number.
+				\item Lookups by sale and by date have an index, like the one in a book.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.62\textwidth}
+			\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{capturas/cliente_sin_correo.jpg}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Inventory that looks after itself}
+	\etapa{Stage 5}
+	\begin{columns}[T]
+		\begin{column}{0.36\textwidth}
+			\begin{itemize}
+				\item Units come out of stock at the moment of the sale.
+				\item If a sale would leave a product at zero, the whole sale is cancelled.
+				\item Two registers selling the same thing never take out too much.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.62\textwidth}
+			\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{capturas/venta_cancelada.jpg}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Alerts and queries}
+	\etapa{Stage 5}
+	\begin{columns}[T]
+		\begin{column}{0.36\textwidth}
+			\begin{itemize}
+				\item When a sale closes, it warns if fewer than 3 units are left.
+				\item A receipt for each sale with the details for an invoice.
+				\item Sales and profit for one day or any period.
+				\item Per-unit profit of a product from its barcode.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.62\textwidth}
+			\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{capturas/venta_registrada.jpg}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{A month of testing}
+	\etapa{Stage 6}
 	\begin{itemize}
 		\item 5 suppliers, 5 customers and 24 products across the four lines.
 		\item 34 sales between November 10 and 28.
-		\item Three products were left almost sold out on purpose, to see the alerts.
+		\item The blue pen was left sold out on purpose, and the eraser with one unit.
 	\end{itemize}
 	\vspace{4mm}
 	\begin{center}
 		\Large \$6,437 sold \quad\textbar\quad \$2,263 profit
 	\end{center}
-	\note{Speaker 4. To test it we made up a branch and had it sell for almost a month. We registered five suppliers, five customers and twenty-four products from the four lines, and recorded thirty-four sales between November 10 and 28. We left the blue pen sold out and the eraser and the ruler with one and two units, to check that the alerts would appear, and they did. Over those weeks the store sold 6,437 pesos and earned 2,263, roughly 35 out of every 100.}
 \end{frame}
 
-% ======================================================================
-% Speaker 5 (Cruz Macedo Samuel Santiago): tests and delivery
-% ======================================================================
-
-\begin{frame}{Tests}
-	\begin{itemize}
-		\item 29 tests, one for each rule in the system.
-		\item Each result is checked against numbers worked out by hand.
-		\item All 29 pass today.
-		\item They can be run again on the real information without changing it.
-	\end{itemize}
-	\note{Speaker 5. Every rule we mentioned has its own test, twenty-nine in all. They check that inventory goes down by the right amount, that a sale which would empty a product is cancelled, that the alert appears, that sale numbers never repeat, and that profit matches what we got with a calculator. Today all of them pass. They can be run again on the real information, because when they finish everything is left as it was.}
-\end{frame}
-
-\begin{frame}{Delivery}
-	\begin{itemize}
-		\item The system published on the internet, ready to use.
-		\item A guide to install it on one of the chain's computers, if you prefer.
-		\item The document with the design and the test results.
-	\end{itemize}
-	\note{Speaker 5. We deliver the system already published. If the chain would rather have it on an office computer, the guide covers the installation step by step, and the same tests confirm that it was set up correctly. The document with the full design comes too. Andrés will show you how it is put together and the dashboard.}
-\end{frame}
-
-% ======================================================================
-% Speaker 6 (Basilio Illescas Andrés): how it is put together, dashboard and closing
-% ======================================================================
-
-\begin{frame}{How it is put together}
+\begin{frame}{Results by line}
+	\etapa{Stage 6}
 	\begin{center}
-		\small\begin{tabular}{c c c c c}
-			\textbf{Browser} & & \textbf{Sales dashboard} & & \textbf{The chain's information} \\
-			computer, tablet & $\longrightarrow$ & web page & $\longrightarrow$ & server in the cloud \\
-			or phone & & & & with the sales rules \\
+		\begin{tabular}{l r r r}
+			\toprule
+			\textbf{Line} & \textbf{Sold} & \textbf{Profit} & \textbf{Margin} \\
+			\midrule
+			Stationery & \$3,031 & \$1,314 & 43\,\% \\
+			Top-ups & \$1,800 & \$95 & 5\,\% \\
+			Gifts & \$1,300 & \$650 & 50\,\% \\
+			Printing & \$306 & \$204 & 67\,\% \\
+			\bottomrule
 		\end{tabular}
 	\end{center}
-	\vspace{5mm}
+	\vspace{3mm}
+	Top-ups were 28\,\% of sales and barely 4\,\% of profit.
+\end{frame}
+
+\begin{frame}{29 automated tests}
+	\etapa{Stage 6}
 	\begin{itemize}
-		\item The dashboard and the information run on different servers, and the connection between them is encrypted.
-		\item Moving the information to your own server only means changing the address the dashboard connects to.
+		\item Normal sales, cancellations, alerts and returned items.
+		\item Profit by date and by period, checked against numbers worked out by hand.
+		\item Sale numbers, totals and data that cannot be typed by hand.
+		\item Required emails and phone numbers.
 	\end{itemize}
 	\vspace{3mm}
-	\centering\texttt{papeleria-equipo04.streamlit.app}
-	\note{Speaker 6. This is how it is put together. The chain's information lives on a server in the cloud, and the rules we described live there too, next to the data. The dashboard is a web page that asks that server for the figures every time someone opens it. You get in from any browser, on a computer or a phone, with nothing to install. The pieces are separate on purpose: if tomorrow you want the information on a company server, the dashboard only changes the address it connects to. The connection between the two parts is encrypted. This is the address.}
+	All 29 pass, and they can be run again on the real information without changing it.
+\end{frame}
+
+\begin{frame}{How it is put together}
+	\etapa{Stage 6}
+	\begin{center}
+		\small\begin{tabular}{c c c c c}
+			\textbf{Browser} & & \textbf{Dashboard} & & \textbf{The chain's information} \\
+			computer, tablet & $\longrightarrow$ & web page & $\longrightarrow$ & server in the cloud \\
+			or phone & & (Streamlit) & & with the rules (Neon) \\
+		\end{tabular}
+	\end{center}
+	\vspace{4mm}
+	\begin{itemize}
+		\item The connection between the dashboard and the information is encrypted.
+		\item Passwords are kept outside the program.
+		\item The same system can be installed on an office computer.
+	\end{itemize}
 \end{frame}
 
 \begin{frame}{Sales dashboard}
+	\etapa{Stage 6}
+	\centering
+	\includegraphics[width=0.92\textwidth]{capturas/tablero.jpg}
+\end{frame}
+
+\begin{frame}{Best sellers and alerts}
+	\etapa{Stage 6}
+	\centering
+	\includegraphics[width=0.95\textwidth]{capturas/tablero_alertas.jpg}
+	\vspace{4mm}
+	\raggedright
 	\begin{itemize}
-		\item A period you choose, with amount sold, profit, number of sales and products on alert.
-		\item What came in each day next to what was earned.
-		\item The 10 best selling products.
-		\item Sold out in red, running low in yellow.
+		\item The 10 products with the most units sold in the period.
+		\item Sold out in red, one or two units left in yellow.
 	\end{itemize}
-	\vspace{5mm}
-	\centering\Large\textbf{Live demonstration}
-	\note{Speaker 6. Here is the dashboard. At the top I pick the period and four figures appear: amount sold, profit, how many sales there were and how many products need attention. In the chart each day has two bars, what came in and what was really earned. Look at the phone top-ups, they sell a lot and leave very little. Below is the top 10, led by printing, and on the right are the alerts, sold out in red and one or two units left in yellow. If I record a sale now and reload the page, it is already there.}
+\end{frame}
+
+\begin{frame}{Data entry without commands}
+	\etapa{Stage 6}
+	\centering
+	\includegraphics[width=0.9\textwidth]{capturas/inventario.jpg}
+	\vspace{3mm}
+	\raggedright
+	\begin{itemize}
+		\item Tabs to record sales, products and customers, plus a restocking form.
+		\item The cashier picks and the system does the rest.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Quote}
+	\begin{center}
+		\small
+		\begin{tabular}{l r r r}
+			\toprule
+			\textbf{Item} & \textbf{Hours} & \textbf{MXN} & \textbf{USD} \\
+			\midrule
+			Analysis, models and normalization (stages 1 to 4) & 36 & \$19,800 & \$1,070 \\
+			Physical design and automatic rules (stage 5) & 40 & \$22,000 & \$1,189 \\
+			Dashboard, data entry, tests and publishing (stage 6) & 44 & \$24,200 & \$1,308 \\
+			\midrule
+			\textbf{Development, one-time payment} & \textbf{120} & \textbf{\$66,000} & \textbf{\$3,568} \\
+			Monthly service: servers, backups and support & & \$1,800 & \$97 \\
+			Changes and new features, per hour & & \$550 & \$30 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{2mm}
+	{\footnotesize Prices before VAT. Reference exchange rate: 18.50 pesos per dollar. Development is paid 50\,\% on signing and 50\,\% on delivery. Three months of warranty on defects.}
+\end{frame}
+
+\begin{frame}{How much you save}
+	\footnotesize
+	Example with three stores. Replace the assumptions with your real figures.
+	\vspace{2mm}
+	\begin{center}
+		\begin{tabular}{l r}
+			\toprule
+			One hour of bookkeeping per store per day (26 days, \$50 an hour) & \$3,900 a month \\
+			Profit on two \$45 sales per day lost to shortages & \$2,808 a month \\
+			Minus the monthly service fee & $-$\$1,800 a month \\
+			\midrule
+			\textbf{Net savings} & \textbf{\$4,908 a month} \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{2mm}
+	Under these assumptions development pays for itself in about 16 months, and over five years net savings come to roughly \$218,000.
+\end{frame}
+
+\begin{frame}{What can be added later}
+	\begin{itemize}
+		\item Barcode scanner at the register. \hfill {\small approx. 10 h}
+		\item Users with passwords for cashiers and managers. \hfill {\small approx. 15 h}
+		\item Automatic order to the supplier when an alert fires. \hfill {\small approx. 20 h}
+		\item Separate reports per store. \hfill {\small approx. 25 h}
+		\item Electronic invoicing (CFDI) through an authorized provider. \hfill {\small approx. 40 h}
+	\end{itemize}
+	\vspace{3mm}
+	{\small Each improvement is quoted at 550 pesos an hour and installed without losing the existing information.}
 \end{frame}
 
 \begin{frame}{To wrap up}
 	\begin{itemize}
-		\item The rules are followed at every register, by any cashier.
-		\item Real profit is visible day by day.
-		\item Shortages are known before a customer asks.
-		\item It is tested and already running.
+		\item Six stages, from analysis to product, with each plan reviewed before building.
+		\item Rules followed at every register and by any cashier.
+		\item Real profit day by day and shortages flagged before the customer notices.
+		\item Tested, published and ready to use.
 	\end{itemize}
 	\vspace{6mm}
 	\centering\Large Thank you. Any questions?
-	\note{Speaker 6. With this system the chain knows what it earns each day without adding anything up, and hears about shortages before its customers do. It is already published and tested. Thank you very much for your time. Any questions?}
 \end{frame}
 
 \end{document}
