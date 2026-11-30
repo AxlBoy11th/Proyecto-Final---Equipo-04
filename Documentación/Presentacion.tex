@@ -1,9 +1,5 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 
-% Para imprimir el guion de cada intervención debajo de su diapositiva,
-% quitar el comentario de la siguiente línea:
-% \setbeameroption{show notes}
-
 \usepackage[sfdefault]{FiraSans}
 \usepackage{FiraMono}
 \usepackage[utf8]{inputenc}
@@ -11,20 +7,28 @@
 \usepackage[spanish,es-tabla]{babel}
 \usepackage{booktabs}
 
-\definecolor{unamblue}{RGB}{0,51,102}
-\definecolor{unamgold}{RGB}{153,126,48}
+\definecolor{morado}{RGB}{88,40,140}
+\definecolor{lila}{RGB}{150,110,205}
+\definecolor{lavanda}{RGB}{243,238,250}
 
-\setbeamercolor{structure}{fg=unamblue}
-\setbeamercolor{frametitle}{fg=white,bg=unamblue}
-\setbeamercolor{title}{fg=unamblue}
-\setbeamercolor{item}{fg=unamgold}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{structure}{fg=morado}
+\setbeamercolor{frametitle}{fg=white,bg=morado}
+\setbeamercolor{title}{fg=morado}
+\setbeamercolor{subtitle}{fg=lila}
+\setbeamercolor{item}{fg=lila}
+\setbeamercolor{block title}{fg=white,bg=morado}
+\setbeamercolor{block body}{bg=lavanda}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hfill\small\color{gray}Equipo 04 \quad \insertframenumber\quad\vspace{2mm}}
+\setbeamertemplate{blocks}[rounded]
+\setbeamertemplate{footline}{\hfill\small\color{lila}Equipo 04 \quad \insertframenumber\quad\vspace{2mm}}
 \setbeamertemplate{frametitle}{%
 	\nointerlineskip
 	\begin{beamercolorbox}[wd=\paperwidth,ht=9mm,dp=3mm,leftskip=5mm]{frametitle}
 		\usebeamerfont{frametitle}\insertframetitle
 	\end{beamercolorbox}}
+
+\newcommand{\etapa}[1]{\hfill{\small\color{lila}#1}\par\vspace{1mm}}
 
 \title{Sistema de inventario y ventas}
 \subtitle{Propuesta para la cadena de papelerías}
@@ -34,195 +38,348 @@
 
 \begin{document}
 
-% ======================================================================
-% Intervención 1 (Díaz Díaz Mario): presentación, situación actual y propuesta
-% ======================================================================
-
 \begin{frame}
 	\titlepage
-	\note{Intervención 1. Buenos días. Somos el Equipo 04: Adrián, Andrés, Samuel, José Manuel, José Ignacio y yo, Mario. Venimos a presentarles un sistema para llevar el inventario y las ventas de toda la cadena. Al final lo van a ver funcionando.}
 \end{frame}
 
 \begin{frame}{Cómo trabajan hoy las sucursales}
 	\begin{itemize}
 		\item Proveedores, clientes, inventario y ventas se anotan por separado.
 		\item A veces se vende un producto que ya no estaba en bodega.
-		\item Un faltante se nota hasta que un cliente lo pide.
+		\item Un faltante se nota cuando un cliente lo pide.
 		\item La ganancia de la semana sale de hacer cuentas a mano.
 	\end{itemize}
-	\note{Intervención 1. La cadena vende regalos, papelería, impresiones y recargas, y cada línea deja un margen muy distinto: una recarga de cien pesos le deja cinco, un cuaderno de cuarenta y cinco le deja veinte. Hoy esos datos están repartidos. Se vende lo que ya se acabó. Y para saber cuánto se ganó en la semana, alguien tiene que sentarse con las notas y la calculadora.}
+	\vspace{4mm}
+	\begin{block}{Dos productos de su catálogo}
+		Una recarga de \$100 le deja \$5. Un cuaderno de \$45 le deja \$20.
+	\end{block}
 \end{frame}
 
-\begin{frame}{Nuestra propuesta}
-	Un solo sistema para todas las sucursales, que se usa desde internet.
+\begin{frame}{Seis etapas, de la plática al producto}
+	\begin{enumerate}
+		\item Análisis de requerimientos
+		\item Modelo conceptual
+		\item Modelo relacional
+		\item Normalización
+		\item Diseño físico
+		\item Producto terminado
+	\end{enumerate}
 	\vspace{3mm}
-	\begin{itemize}
-		\item Cada dato se captura una vez y lo ven todos.
-		\item El sistema aplica las reglas de venta en cada caja.
-		\item El dueño consulta ventas, ganancia y faltantes en un tablero, al día.
-	\end{itemize}
-	\note{Intervención 1. Proponemos un solo sistema para toda la cadena. Cada dato se captura una vez. Las reglas, como descontar el inventario o avisar cuando algo se acaba, las aplica el propio sistema en cada venta, así que el cajero no tiene que acordarse de nada. Y el dueño tiene un tablero con las ventas y la ganancia del día que puede revisar desde el celular. Adrián les va a explicar qué información guarda.}
+	Cada etapa partió de lo que dejó la anterior, del 25 al 30 de noviembre.
 \end{frame}
 
-% ======================================================================
-% Intervención 2 (Arzate Ríos Adrián Axel): información, inventario y consultas
-% ======================================================================
-
-\begin{frame}{Información de la cadena}
+\begin{frame}{Análisis de requerimientos}
+	\etapa{Etapa 1}
 	\begin{columns}[T]
-		\begin{column}{0.5\textwidth}
-			\textbf{Proveedores}
+		\begin{column}{0.48\textwidth}
+			\textbf{Datos que hay que guardar}
 			\begin{itemize}
-				\item Razón social, domicilio y teléfonos.
-			\end{itemize}
-			\vspace{2mm}
-			\textbf{Clientes}
-			\begin{itemize}
-				\item RFC, nombre, domicilio y correos.
+				\item Proveedores con razón social, domicilio y teléfonos.
+				\item Clientes con RFC, domicilio y al menos un correo.
+				\item Productos con código de barras, foto, costo, fecha de compra y piezas en bodega.
+				\item Ventas con folio, fecha y artículos.
 			\end{itemize}
 		\end{column}
-		\begin{column}{0.5\textwidth}
-			\textbf{Inventario}
+		\begin{column}{0.48\textwidth}
+			\textbf{Reglas que el sistema cumple solo}
 			\begin{itemize}
-				\item Código de barras, foto, costo, fecha de compra y piezas en bodega.
-			\end{itemize}
-			\vspace{2mm}
-			\textbf{Ventas}
-			\begin{itemize}
-				\item Folio, fecha, artículos y totales.
+				\item Descontar piezas en cada venta.
+				\item Cancelar la venta que deje un producto en cero.
+				\item Avisar cuando queden menos de 3.
+				\item Calcular totales, ganancia y utilidad.
+				\item Numerar las ventas como VENT-001.
 			\end{itemize}
 		\end{column}
 	\end{columns}
-	\vspace{5mm}
-	Si un precio sube, las ventas anteriores conservan el precio al que se hicieron.
-	\note{Intervención 2. Empezamos por la lista de lo que había que guardar. De cada proveedor, razón social, domicilio y teléfonos. De cada cliente, su RFC, el domicilio y por lo menos un correo. En el inventario va el código de barras, una foto, lo que costó, la fecha de compra y cuántas piezas hay en bodega, y de cada venta su folio, la fecha y los artículos que se llevaron. Cada dato está en un solo lugar. Las ventas guardan además el precio de ese día: si en diciembre el cuaderno sube a cincuenta pesos, la ganancia de noviembre no se mueve.}
 \end{frame}
 
-\begin{frame}{Control de inventario}
+\begin{frame}{Modelo conceptual}
+	\etapa{Etapa 2}
+	\centering
+	\includegraphics[height=0.68\textheight]{../Modelado/MER/PapeleriaProyecto_Equipo4.png}
+\end{frame}
+
+\begin{frame}{Cuatro líneas en un solo catálogo}
+	\etapa{Etapa 2}
 	\begin{itemize}
-		\item Al vender, las piezas se descuentan en ese momento.
-		\item Una venta que dejaría un producto en cero se cancela completa, con un aviso de qué falta.
-		\item Si quedan menos de 3 piezas al terminar la venta, aparece una alerta.
-		\item Con dos cajas vendiendo el mismo producto, las existencias siguen cuadrando.
+		\item Regalos, papelería, impresiones y recargas comparten los mismos datos.
+		\item Todos van en un catálogo, cada producto marcado con su línea.
+		\item Los reportes por línea salen sin juntar cuatro listas.
 	\end{itemize}
-	\note{Intervención 2. Cuando el cajero registra una venta, las piezas salen del inventario en ese instante, y si la venta dejaría algún producto en cero, el sistema la cancela entera y dice cuál producto es y cuántas piezas quedan. Para resurtir hay otra regla. Al terminar la venta, si quedaron menos de tres piezas, sale una alerta. ¿Dos cajas vendiendo lo mismo a la vez? Una espera a que la otra termine, y las existencias cuadran.}
+	\vspace{4mm}
+	\begin{block}{En el plano}
+		La figura de las cuatro líneas cuelga de Producto, y cada producto pertenece a una sola línea.
+	\end{block}
 \end{frame}
 
-\begin{frame}{Consultas}
+\begin{frame}{Modelo relacional}
+	\etapa{Etapa 3}
+	El plano se vuelve un conjunto de tablas, parecidas a hojas de cálculo conectadas entre sí.
+	\vspace{3mm}
+
+	\small
+	\begin{tabular}{l l l r}
+		\toprule
+		\multicolumn{4}{l}{\textbf{Ventas}} \\
+		Folio & Fecha & Cliente & Total \\
+		\midrule
+		VENT-020 & 21 nov & Sofía Hernández & \$990 \\
+		\bottomrule
+	\end{tabular}
+	\hspace{6mm}
+	\begin{tabular}{l l r r r}
+		\toprule
+		\multicolumn{5}{l}{\textbf{Artículos de cada venta}} \\
+		Folio & Producto & Piezas & Precio & Importe \\
+		\midrule
+		VENT-020 & Calculadora científica & 3 & \$290 & \$870 \\
+		VENT-020 & Cuaderno profesional & 2 & \$45 & \$90 \\
+		VENT-020 & Folder tamaño carta & 6 & \$5 & \$30 \\
+		\bottomrule
+	\end{tabular}
+\end{frame}
+
+\begin{frame}{El precio del día}
+	\etapa{Etapa 3}
 	\begin{itemize}
-		\item Comprobante de cada venta, con los datos que pide una factura.
-		\item Venta y ganancia de un día o de cualquier periodo.
-		\item Productos con menos de 3 piezas.
-		\item Utilidad de un producto a partir de su código de barras.
+		\item Cada artículo vendido guarda el precio y el costo que tenía ese día.
+		\item Si el cuaderno sube a \$50 en diciembre, las ventas de noviembre siguen a \$45.
+		\item Un ajuste de precios nunca cambia la ganancia de meses pasados.
 	\end{itemize}
-	\note{Intervención 2. Para cada venta sale un comprobante con el RFC y el domicilio del cliente, cada artículo y el total, que es lo que se necesita para facturar. Se puede pedir lo vendido y lo ganado de un día o de un periodo, por ejemplo del 1 al 30 de noviembre. Hay una lista de todo lo que tiene menos de tres piezas. Y con el código de barras se sabe cuánto deja cada pieza de un producto. El cuaderno, por ejemplo, deja veinte pesos. José Ignacio sigue con las ventas.}
 \end{frame}
 
-% ======================================================================
-% Intervención 3 (García Olvera José Ignacio): folios, totales y datos obligatorios
-% ======================================================================
-
-\begin{frame}{Folios y totales}
+\begin{frame}{Normalización}
+	\etapa{Etapa 4}
+	Revisamos tabla por tabla qué dato depende de cuál, para que cada cosa se guarde en un solo lugar.
+	\vspace{3mm}
 	\begin{itemize}
-		\item Cada venta recibe su folio: VENT-001, VENT-002, y sigue igual después de la 999.
-		\item El folio de una venta registrada ya no se puede cambiar.
-		\item Los totales los calcula el sistema. Un total escrito a mano se rechaza.
+		\item El domicilio de un cliente se corrige una vez y queda bien en todas sus compras.
+		\item Quitamos la columna de utilidad. Ahora se calcula al momento con los precios vigentes y nunca queda desactualizada.
+		\item Dejamos dos excepciones a propósito, justificadas en el documento.
 	\end{itemize}
-	\note{Intervención 3. Los folios los pone el sistema: VENT, un guion y el número consecutivo. Nos aseguramos de que después de VENT-999 siga VENT-1000, porque en una primera versión nosotros mismos teníamos ese error y el folio se repetía. Una vez guardado, el folio ya no cambia. Con los totales pasa algo parecido. El sistema multiplica cantidad por precio y suma la venta, y si alguien intenta escribir un total a mano, el cambio no se guarda. Así el corte de caja y el reporte dan la misma cifra.}
 \end{frame}
 
-\begin{frame}{Clientes, proveedores y crecimiento}
+\begin{frame}{Diseño físico}
+	\etapa{Etapa 5}
+	Los planos se construyen en PostgreSQL, un motor de bases de datos libre, sin costo de licencia y con casi treinta años de desarrollo.
+	\vspace{3mm}
 	\begin{itemize}
-		\item No se puede guardar un cliente sin correo ni un proveedor sin teléfono.
-		\item Las búsquedas más frecuentes están preparadas para miles de ventas.
+		\item Un RFC no puede repetirse entre dos clientes.
+		\item Cada producto tiene un código de barras único.
+		\item Precios mayores a cero y piezas en bodega nunca negativas.
+		\item Domicilio completo: calle, número, colonia, código postal y estado.
 	\end{itemize}
-	\note{Intervención 3. Ningún cliente se puede guardar sin correo, porque sin correo no le llega su factura. Tampoco un proveedor sin un teléfono para hacerle pedidos. Pensamos también en cuando la cadena crezca. Las dos búsquedas que más se repiten, los artículos de una venta y las ventas de un rango de fechas, tienen un acceso rápido preparado, para que el sistema no se vuelva lento cuando haya miles de ventas. José Manuel les cuenta cómo lo probamos.}
 \end{frame}
 
-% ======================================================================
-% Intervención 4 (Ferrer Cordero José Manuel): un mes de ventas simulado
-% ======================================================================
+\begin{frame}{Folios y totales automáticos}
+	\etapa{Etapa 5}
+	\begin{itemize}
+		\item Cada venta recibe su folio consecutivo: VENT-001, VENT-002 y así después de la 999.
+		\item Un folio ya registrado no se puede cambiar.
+		\item El sistema multiplica piezas por precio y suma la venta completa.
+		\item Un total escrito a mano se rechaza.
+	\end{itemize}
+\end{frame}
 
-\begin{frame}{Prueba con un mes de ventas}
+\begin{frame}{Clientes completos y consultas rápidas}
+	\etapa{Etapa 5}
+	\begin{columns}[T]
+		\begin{column}{0.36\textwidth}
+			\begin{itemize}
+				\item No se guarda un cliente sin correo ni un proveedor sin teléfono.
+				\item Las búsquedas por venta y por fecha tienen un índice, como el de un libro.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.62\textwidth}
+			\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{capturas/cliente_sin_correo.jpg}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Un inventario que se cuida solo}
+	\etapa{Etapa 5}
+	\begin{columns}[T]
+		\begin{column}{0.36\textwidth}
+			\begin{itemize}
+				\item Las piezas se descuentan en el momento de la venta.
+				\item Si la venta dejaría un producto en cero, se cancela completa.
+				\item Dos cajas vendiendo lo mismo nunca descuentan de más.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.62\textwidth}
+			\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{capturas/venta_cancelada.jpg}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Alertas y consultas}
+	\etapa{Etapa 5}
+	\begin{columns}[T]
+		\begin{column}{0.36\textwidth}
+			\begin{itemize}
+				\item Al cerrar una venta, avisa si quedaron menos de 3 piezas.
+				\item Comprobante de cada venta con los datos para facturar.
+				\item Venta y ganancia de un día o de cualquier periodo.
+				\item Utilidad de un producto con su código de barras.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.62\textwidth}
+			\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{capturas/venta_registrada.jpg}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Un mes de prueba}
+	\etapa{Etapa 6}
 	\begin{itemize}
 		\item 5 proveedores, 5 clientes y 24 productos de las cuatro líneas.
 		\item 34 ventas entre el 10 y el 28 de noviembre.
-		\item Tres productos quedaron casi agotados a propósito, para ver las alertas.
+		\item El bolígrafo azul quedó agotado a propósito, y la goma con una pieza.
 	\end{itemize}
 	\vspace{4mm}
 	\begin{center}
 		\Large \$6,437 vendidos \quad\textbar\quad \$2,263 de ganancia
 	\end{center}
-	\note{Intervención 4. Para probarlo inventamos una sucursal y la pusimos a vender casi un mes. Dimos de alta cinco proveedores, cinco clientes y veinticuatro productos de las cuatro líneas, y registramos treinta y cuatro ventas entre el 10 y el 28 de noviembre. Dejamos el bolígrafo azul agotado y la goma y la regla con una y dos piezas, para comprobar que salieran las alertas, y salieron. En esas semanas la tienda vendió 6,437 pesos y ganó 2,263, más o menos 35 de cada 100.}
 \end{frame}
 
-% ======================================================================
-% Intervención 5 (Cruz Macedo Samuel Santiago): pruebas y entrega
-% ======================================================================
-
-\begin{frame}{Pruebas}
-	\begin{itemize}
-		\item 29 pruebas, una por cada regla del sistema.
-		\item Cada resultado se compara con cuentas hechas a mano.
-		\item Hoy pasan las 29.
-		\item Se pueden repetir sobre la información real sin modificarla.
-	\end{itemize}
-	\note{Intervención 5. Cada regla que les mencionamos tiene su prueba, veintinueve en total. Revisan que el inventario baje lo correcto, que se cancele la venta que agota un producto, que salga la alerta, que el folio no se repita y que la ganancia coincida con la que sacamos con calculadora. Hoy pasan todas. Y se pueden volver a correr sobre la información real, porque al terminar dejan todo como estaba.}
-\end{frame}
-
-\begin{frame}{Entrega}
-	\begin{itemize}
-		\item El sistema publicado en internet, listo para usarse.
-		\item Una guía para instalarlo en un equipo de la cadena, si lo prefieren.
-		\item El documento con el diseño y los resultados de las pruebas.
-	\end{itemize}
-	\note{Intervención 5. Entregamos el sistema ya publicado. Si la cadena prefiere tenerlo en una computadora de su oficina, la guía explica la instalación paso a paso, y las mismas pruebas sirven para confirmar que quedó bien. También va el documento con todo el diseño. Andrés les enseña cómo está armado y el tablero.}
-\end{frame}
-
-% ======================================================================
-% Intervención 6 (Basilio Illescas Andrés): cómo está armado, tablero y cierre
-% ======================================================================
-
-\begin{frame}{Cómo está armado}
+\begin{frame}{Resultados por línea}
+	\etapa{Etapa 6}
 	\begin{center}
-		\small\begin{tabular}{c c c c c}
-			\textbf{Navegador} & & \textbf{Tablero de ventas} & & \textbf{Información de la cadena} \\
-			computadora, tableta & $\longrightarrow$ & página en internet & $\longrightarrow$ & servidor en la nube \\
-			o celular & & & & con las reglas de venta \\
+		\begin{tabular}{l r r r}
+			\toprule
+			\textbf{Línea} & \textbf{Vendido} & \textbf{Ganancia} & \textbf{Margen} \\
+			\midrule
+			Papelería & \$3,031 & \$1,314 & 43\,\% \\
+			Recargas & \$1,800 & \$95 & 5\,\% \\
+			Regalos & \$1,300 & \$650 & 50\,\% \\
+			Impresiones & \$306 & \$204 & 67\,\% \\
+			\bottomrule
 		\end{tabular}
 	\end{center}
-	\vspace{5mm}
+	\vspace{3mm}
+	Las recargas fueron el 28\,\% de lo vendido y apenas el 4\,\% de la ganancia.
+\end{frame}
+
+\begin{frame}{29 pruebas automáticas}
+	\etapa{Etapa 6}
 	\begin{itemize}
-		\item El tablero y la información están en servidores distintos, y la conexión entre ellos va cifrada.
-		\item Para pasar la información a un servidor propio basta con cambiar la dirección a la que se conecta el tablero.
+		\item Venta normal, cancelaciones, alertas y devoluciones de artículos.
+		\item Ganancia por fecha y por periodo, comparada con cuentas a mano.
+		\item Folios, totales y datos que no se pueden capturar a mano.
+		\item Correos y teléfonos obligatorios.
 	\end{itemize}
 	\vspace{3mm}
-	\centering\texttt{papeleria-equipo04.streamlit.app}
-	\note{Intervención 6. Así está armado. La información de la cadena vive en un servidor en la nube, y las reglas que les contamos están ahí mismo, junto a los datos. El tablero es una página en internet que le pregunta a ese servidor cada vez que alguien la abre. Ustedes entran desde cualquier navegador, en la computadora o en el celular, sin instalar nada. Las piezas están separadas a propósito: si mañana quieren la información en un servidor de la empresa, el tablero solo cambia la dirección a la que se conecta. La conexión entre las dos partes va cifrada. Esta es la dirección.}
+	Las 29 pasan, y se pueden repetir sobre la información real sin modificarla.
+\end{frame}
+
+\begin{frame}{Cómo está armado}
+	\etapa{Etapa 6}
+	\begin{center}
+		\small\begin{tabular}{c c c c c}
+			\textbf{Navegador} & & \textbf{Tablero} & & \textbf{Información de la cadena} \\
+			computadora, tableta & $\longrightarrow$ & página en internet & $\longrightarrow$ & servidor en la nube \\
+			o celular & & (Streamlit) & & con las reglas (Neon) \\
+		\end{tabular}
+	\end{center}
+	\vspace{4mm}
+	\begin{itemize}
+		\item La conexión entre el tablero y la información va cifrada.
+		\item Las contraseñas se guardan fuera del programa.
+		\item El mismo sistema se puede instalar en una computadora de la oficina.
+	\end{itemize}
 \end{frame}
 
 \begin{frame}{Tablero de ventas}
+	\etapa{Etapa 6}
+	\centering
+	\includegraphics[width=0.92\textwidth]{capturas/tablero.jpg}
+\end{frame}
+
+\begin{frame}{Más vendidos y alertas}
+	\etapa{Etapa 6}
+	\centering
+	\includegraphics[width=0.95\textwidth]{capturas/tablero_alertas.jpg}
+	\vspace{4mm}
+	\raggedright
 	\begin{itemize}
-		\item Periodo a elegir, con lo vendido, la ganancia, el número de ventas y los productos en alerta.
-		\item Lo que entró cada día junto a lo que se ganó.
-		\item Los 10 productos más vendidos.
-		\item Agotados en rojo y por agotarse en amarillo.
+		\item Los 10 productos con más piezas vendidas en el periodo.
+		\item En rojo lo agotado, en amarillo lo que tiene una o dos piezas.
 	\end{itemize}
-	\vspace{5mm}
-	\centering\Large\textbf{Demostración en vivo}
-	\note{Intervención 6. Les muestro el tablero. Arriba elijo el periodo y aparecen cuatro cifras: lo vendido, la ganancia, cuántas ventas hubo y cuántos productos necesitan atención. En la gráfica cada día tiene dos barras, lo que entró y lo que de verdad se ganó. Vean las recargas, venden mucho y dejan muy poco. Abajo está el top 10, que encabezan las impresiones, y a la derecha las alertas, en rojo lo agotado y en amarillo lo que tiene una o dos piezas. Si registro una venta ahora y recargo la página, ya aparece.}
+\end{frame}
+
+\begin{frame}{Captura sin comandos}
+	\etapa{Etapa 6}
+	\centering
+	\includegraphics[width=0.9\textwidth]{capturas/inventario.jpg}
+	\vspace{3mm}
+	\raggedright
+	\begin{itemize}
+		\item Pestañas para registrar ventas, productos y clientes, y un formulario para resurtir.
+		\item El cajero elige y el sistema hace el resto.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Cotización}
+	\begin{center}
+		\small
+		\begin{tabular}{l r r r}
+			\toprule
+			\textbf{Concepto} & \textbf{Horas} & \textbf{MXN} & \textbf{USD} \\
+			\midrule
+			Análisis, modelos y normalización (etapas 1 a 4) & 36 & \$19,800 & \$1,070 \\
+			Diseño físico y reglas automáticas (etapa 5) & 40 & \$22,000 & \$1,189 \\
+			Tablero, captura, pruebas y publicación (etapa 6) & 44 & \$24,200 & \$1,308 \\
+			\midrule
+			\textbf{Desarrollo, pago único} & \textbf{120} & \textbf{\$66,000} & \textbf{\$3,568} \\
+			Servicio mensual: servidores, respaldos y soporte & & \$1,800 & \$97 \\
+			Cambios y funciones nuevas, por hora & & \$550 & \$30 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{2mm}
+	{\footnotesize Precios más IVA. Tipo de cambio de referencia: \$18.50 por dólar. Pago del desarrollo: 50\,\% al firmar y 50\,\% a la entrega. Tres meses de garantía en fallas.}
+\end{frame}
+
+\begin{frame}{Cuánto se ahorra}
+	\footnotesize
+	Ejemplo con tres sucursales. Los supuestos se cambian por sus cifras reales.
+	\vspace{2mm}
+	\begin{center}
+		\begin{tabular}{l r}
+			\toprule
+			Una hora diaria de cuentas por sucursal (26 días, \$50 la hora) & \$3,900 al mes \\
+			Ganancia de dos ventas diarias de \$45 perdidas por faltantes & \$2,808 al mes \\
+			Menos la mensualidad del servicio & $-$\$1,800 al mes \\
+			\midrule
+			\textbf{Ahorro neto} & \textbf{\$4,908 al mes} \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{2mm}
+	Con estos supuestos el desarrollo se recupera en unos 16 meses, y en cinco años el ahorro neto ronda los \$218,000.
+\end{frame}
+
+\begin{frame}{Lo que se puede agregar después}
+	\begin{itemize}
+		\item Lector de código de barras en caja. \hfill {\small aprox. 10 h}
+		\item Usuarios con contraseña para cajeros y encargados. \hfill {\small aprox. 15 h}
+		\item Pedido automático al proveedor cuando salta una alerta. \hfill {\small aprox. 20 h}
+		\item Reportes separados por sucursal. \hfill {\small aprox. 25 h}
+		\item Factura electrónica (CFDI) con un proveedor autorizado. \hfill {\small aprox. 40 h}
+	\end{itemize}
+	\vspace{3mm}
+	{\small Cada mejora se cotiza a \$550 por hora y se instala sin perder la información que ya existe.}
 \end{frame}
 
 \begin{frame}{Para cerrar}
 	\begin{itemize}
-		\item Las reglas se cumplen en cada caja, con cualquier cajero.
-		\item La ganancia real se ve día por día.
-		\item Los faltantes se conocen antes de que los pida un cliente.
-		\item Está probado y ya funciona.
+		\item Seis etapas, del análisis al producto, con un plano revisado antes de construir.
+		\item Reglas que se cumplen en cada caja y con cualquier cajero.
+		\item Ganancia real día por día y faltantes avisados antes que el cliente.
+		\item Probado, publicado y listo para usarse.
 	\end{itemize}
 	\vspace{6mm}
 	\centering\Large Gracias. ¿Tienen alguna pregunta?
-	\note{Intervención 6. Con este sistema la cadena sabe cuánto gana cada día sin hacer cuentas y se entera de los faltantes antes que sus clientes. Ya está publicado y probado. Muchas gracias por su tiempo. ¿Tienen alguna pregunta?}
 \end{frame}
 
 \end{document}
