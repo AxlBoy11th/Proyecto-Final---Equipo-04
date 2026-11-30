@@ -185,7 +185,7 @@
 		\textbf{Date} & \textbf{Activity} & \textbf{Result} \\
 		\midrule
 		\endhead
-		November 25 & Requirements analysis and first ER model & List of entities, attributes and relationships; first version of the diagram in Draw.io. \\
+		November 25 & Requirements analysis and first ER model & List of entities, attributes and relationships, and first version of the diagram in Draw.io. \\
 		November 26 & Document structure & Cover page and outline of the document in LaTeX. \\
 		November 28 & Relational model, fixes to the ER model, functional dependencies and normalization & Relational model in ER/Studio, dependency diagram and the design section of this document. \\
 		November 28 & Creation script and initial data & Tables, constraints, total triggers and first test data. \\
@@ -244,7 +244,7 @@
 
 	The \textit{incluye} relationship stores the quantity sold, the unit price and the unit cost of each item in that sale. The last two are a copy of the product's \textit{precio\_venta} and \textit{precio\_compra} at the moment of the sale, so a later price change does not alter sales that were already recorded or the profit calculated from them.
 
-	Cardinalities are written as (min,max) and are read toward the other side of the relationship. In relationships, a minimum of 1 means total participation; in the hierarchy, total participation is drawn with a double line. The arrow toward CLIENTE in \textit{realiza} marks the one side of the relationship, and the mark on an attribute's connector means the attribute is unique, as with \textit{codigo\_barras}, \textit{rfc} and \textit{num\_venta}. The letter \textit{d} in the hierarchy stands for a disjoint specialization.
+	Cardinalities are written as (min,max) and are read toward the other side of the relationship. In relationships, a minimum of 1 means total participation. In the hierarchy, total participation is drawn with a double line. The arrow toward CLIENTE in \textit{realiza} marks the one side of the relationship, and the mark on an attribute's connector means the attribute is unique, as with \textit{codigo\_barras}, \textit{rfc} and \textit{num\_venta}. The letter \textit{d} in the hierarchy stands for a disjoint specialization.
 
 	\begin{figure}[H]
 		\centering
@@ -501,6 +501,12 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 	For the cloud version we created a Neon project with PostgreSQL 16 and a database named \texttt{papeleria}. We loaded the same four scripts there with \texttt{psql}, in the same order, using the connection string Neon provides, and the 29 tests passed against that server. Neon only accepts TLS encrypted connections, so the dashboard connects with \texttt{PGSSLMODE=require}. The dashboard was published on Streamlit Community Cloud from the GitHub repository, with \texttt{Dashboard/dashboard.py} as the main file and Python 3.12. The connection settings (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD} and \texttt{PGSSLMODE}) were stored as the app's secrets. Streamlit hands them to the program as environment variables and they never appear in the repository, which is why the code is identical in both installations.
 
 	The dashboard does not calculate totals or profits. Its figures come from \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} and \texttt{fn\_productos\_stock\_bajo}, and the only thing it reads straight from a table is the number of sales in the period. Since it queries the database on every visit, a new sale shows up as soon as the page is reloaded.
+
+	\subsection{Data entry}
+
+	Besides the dashboard, the application has three tabs to enter information without touching the database: Registrar venta (record a sale), Productos and Clientes. In Registrar venta the user picks the customer, the date and the products with their units, and the program sends the sale and its items in a single transaction. The sale number, prices, totals and the stock discount are set by the triggers, the same as for a sale loaded with \texttt{psql}.
+
+	When the database rejects something, the screen shows the reason and nothing is saved. A sale that would leave a product at zero is cancelled entirely with the message from \texttt{trg\_stock\_incluye}, and a customer with no email is rejected by the deferred trigger at commit. If fewer than three units remain after a sale, the warning from \texttt{trg\_alerta\_stock} arrives at \texttt{COMMIT} and appears in yellow. Productos is used to register a product with its photo and supplier and to restock units. A repeated barcode or tax ID, or a price of zero, is reported with a short sentence instead of the PostgreSQL error. Screenshots of these screens are in \texttt{Documentación/capturas}.
 
 	\subsection{Indicators and period filter}
 

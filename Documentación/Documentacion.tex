@@ -189,7 +189,7 @@
 		\textbf{Fecha} & \textbf{Actividad} & \textbf{Resultado} \\
 		\midrule
 		\endhead
-		25 de noviembre & Análisis de requerimientos y primer MER & Lista de entidades, atributos y relaciones; primera versión del diagrama en Draw.io. \\
+		25 de noviembre & Análisis de requerimientos y primer MER & Lista de entidades, atributos y relaciones, y primera versión del diagrama en Draw.io. \\
 		26 de noviembre & Estructura del documento & Portada y esqueleto del documento en LaTeX. \\
 		28 de noviembre & Modelo relacional, correcciones al MER, dependencias funcionales y normalización & MR en ER/Studio, diagrama de dependencias y sección de diseño de este documento. \\
 		28 de noviembre & Script de creación y datos iniciales & Tablas, restricciones, disparadores de totales y primeros datos de prueba. \\
@@ -246,11 +246,11 @@
 
 	El modelo conceptual se hizo en Draw.io con notación de Chen (figura \ref{fig:mer}). Tiene cuatro entidades fuertes: PROVEEDOR, PRODUCTO, CLIENTE y VENTA. PROVEEDOR y PRODUCTO se unen con la relación M:M \textit{surte}, PRODUCTO y VENTA con la relación M:M \textit{incluye}, y cada VENTA la realiza un solo CLIENTE. VENTA se identifica con \textit{id\_venta} y guarda \textit{num\_venta} como atributo único.
 
-	Los teléfonos del proveedor y los correos del cliente son atributos multivaluados; se pide al menos un teléfono por proveedor y al menos un correo por cliente. Los domicilios y el nombre del cliente son atributos compuestos, y en el nombre los apellidos son opcionales. \textit{utilidad}, \textit{total\_venta} y \textit{total\_por\_articulo} aparecen como derivados. Los regalos, artículos de papelería, impresiones y recargas forman una jerarquía total y exclusiva de PRODUCTO, con \textit{tipo\_producto} como discriminante: un artículo solo existe en esa jerarquía si tiene su registro en el inventario.
+	Los teléfonos del proveedor y los correos del cliente son atributos multivaluados. Se pide al menos un teléfono por proveedor y al menos un correo por cliente. Los domicilios y el nombre del cliente son atributos compuestos, y en el nombre los apellidos son opcionales. \textit{utilidad}, \textit{total\_venta} y \textit{total\_por\_articulo} aparecen como derivados. Los regalos, artículos de papelería, impresiones y recargas forman una jerarquía total y exclusiva de PRODUCTO, con \textit{tipo\_producto} como discriminante: un artículo solo existe en esa jerarquía si tiene su registro en el inventario.
 
 	La relación \textit{incluye} guarda la cantidad vendida, el precio unitario y el costo unitario de cada artículo en esa venta. Los dos últimos son una copia de \textit{precio\_venta} y \textit{precio\_compra} del producto al momento de vender, de modo que un cambio de precio posterior no altera las ventas ya registradas ni la ganancia calculada sobre ellas.
 
-	Las cardinalidades se escriben como (mín,máx) y se leen hacia el otro lado de la relación. En las relaciones, un mínimo de 1 indica participación total; en la jerarquía, la participación total se marca con línea doble. La flecha hacia CLIENTE en \textit{realiza} señala el lado uno de la relación y la marca sobre el conector de un atributo indica que es único, como en \textit{codigo\_barras}, \textit{rfc} y \textit{num\_venta}. La letra \textit{d} en la jerarquía indica una especialización disjunta.
+	Las cardinalidades se escriben como (mín,máx) y se leen hacia el otro lado de la relación. En las relaciones, un mínimo de 1 indica participación total. En la jerarquía, la participación total se marca con línea doble. La flecha hacia CLIENTE en \textit{realiza} señala el lado uno de la relación y la marca sobre el conector de un atributo indica que es único, como en \textit{codigo\_barras}, \textit{rfc} y \textit{num\_venta}. La letra \textit{d} en la jerarquía indica una especialización disjunta.
 
 	\begin{figure}[H]
 		\centering
@@ -366,7 +366,7 @@
 CHECK (num_venta ~ '^VENT-[0-9]{3,}$')
 	\end{lstlisting}
 
-	Los anclajes \texttt{\textasciicircum} y \texttt{\$} obligan a que la expresión cubra la cadena completa. Así, el valor tiene que empezar con \texttt{VENT-} y terminar con tres dígitos o más, como \texttt{VENT-001} o \texttt{VENT-1250}; cualquier letra o símbolo después del guion hace que la inserción falle.
+	Los anclajes \texttt{\textasciicircum} y \texttt{\$} obligan a que la expresión cubra la cadena completa. Así, el valor tiene que empezar con \texttt{VENT-} y terminar con tres dígitos o más, como \texttt{VENT-001} o \texttt{VENT-1250}. Cualquier letra o símbolo después del guion hace que la inserción falle.
 
 	
 	\section{Implementación}
@@ -508,6 +508,12 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 	Para la versión en la nube creamos en Neon un proyecto con PostgreSQL 16 y una base llamada \texttt{papeleria}. Ahí cargamos con \texttt{psql} los mismos cuatro scripts, en el mismo orden, usando la cadena de conexión que entrega Neon, y las 29 pruebas pasaron contra ese servidor. Neon solo acepta conexiones cifradas con TLS, así que el tablero se conecta con \texttt{PGSSLMODE=require}. El tablero se publicó en Streamlit Community Cloud desde el repositorio de GitHub, con \texttt{Dashboard/dashboard.py} como archivo principal y Python 3.12. Los datos de conexión (\texttt{PGHOST}, \texttt{PGDATABASE}, \texttt{PGUSER}, \texttt{PGPASSWORD} y \texttt{PGSSLMODE}) se guardaron como secretos de la aplicación. Streamlit se los pasa al programa como variables de entorno y nunca aparecen en el repositorio, por eso el código es idéntico en las dos instalaciones.
 
 	El dashboard no calcula totales ni ganancias. Las cifras salen de \texttt{vista\_ventas\_por\_dia}, \texttt{vista\_top\_productos}, \texttt{fn\_ventas\_periodo} y \texttt{fn\_productos\_stock\_bajo}, y lo único que consulta directo de una tabla es el número de ventas del periodo. Como consulta la base en cada visita, una venta nueva aparece en cuanto se recarga la página.
+
+	\subsection{Captura de datos}
+
+	Además del tablero, la aplicación tiene tres pestañas para capturar información sin entrar a la base: Registrar venta, Productos y Clientes. En Registrar venta se elige al cliente, la fecha y los productos con sus piezas, y el programa manda la venta y sus artículos en una sola transacción. El folio, los precios, los totales y el descuento del inventario los ponen los disparadores, igual que en una venta cargada con \texttt{psql}.
+
+	Cuando la base rechaza algo, la pantalla muestra el motivo y no se guarda nada. Una venta que dejaría un producto en cero se cancela completa con el mensaje de \texttt{trg\_stock\_incluye}, y un cliente sin correo lo rechaza el disparador diferido al confirmar. Si después de una venta quedan menos de tres piezas, el aviso de \texttt{trg\_alerta\_stock} llega al hacer \texttt{COMMIT} y aparece en amarillo. Productos sirve para dar de alta un producto con su foto y su proveedor y para resurtir piezas. Un código de barras o un RFC repetido, o un precio en cero, se informan con una frase corta en lugar del error de PostgreSQL. Las capturas de estas pantallas están en \texttt{Documentación/capturas}.
 
 	\subsection{Indicadores y filtro de periodo}
 
