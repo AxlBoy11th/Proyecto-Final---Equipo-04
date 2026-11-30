@@ -2,14 +2,12 @@
 
 \usepackage[top=2cm,bottom=2cm,left=2cm,right=2cm]{geometry}
 
-% Fonts
 \usepackage[sfdefault]{FiraSans}
 \usepackage{FiraMono}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
 
-% Packages
 \usepackage{tabularx}
 \usepackage{multirow}
 \usepackage{makecell}
@@ -33,7 +31,6 @@
 \setlength{\parindent}{0in}
 \setlength{\headheight}{15pt}
 
-% UNAM colors
 \definecolor{unamblue}{RGB}{0,51,102}
 \definecolor{unamgold}{RGB}{153,126,48}
 \definecolor{myred}{HTML}{911010}
@@ -44,7 +41,6 @@
 	pdfborder={0 0 0}
 }
 
-% SQL code settings
 \lstset{
 	language=SQL,
 	basicstyle=\ttfamily\small,
@@ -63,7 +59,6 @@
 		{ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1
 }
 
-% Header and footer
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -73,10 +68,6 @@
 \fancyfoot[L]{\small Team 04}
 
 \begin{document}
-
-	% ==================================================
-	% COVER PAGE
-	% ==================================================
 
 	\thispagestyle{empty}
 
@@ -160,17 +151,9 @@
 
 	\end{center}
 
-	% ==================================================
-	% TABLE OF CONTENTS
-	% ==================================================
-
 	\newpage
 	\tableofcontents
 	\newpage
-
-	% ==================================================
-	% 1. INTRODUCTION
-	% ==================================================
 
 	\section{Introduction}
 
@@ -192,11 +175,6 @@
 	\subsection*{Proposed solution}
 
 	The solution has two parts. The first one is the design: the entity relationship model in Draw.io, the relational model in ER/Studio, the analysis of functional dependencies and the normalization, with the two exceptions explained in section \ref{sec:diseno}. From that design we wrote four SQL scripts: creation of the database and the tables, programming (triggers, functions, views and indexes), test data and automated tests. The second part is a Python dashboard made with Streamlit that takes its figures from the views and functions of the database, so the business rules are written only once. For development everything starts with Docker Compose, and for the client the database and the dashboard are published as two cloud services.
-
-
-	% ==================================================
-	% 2. WORK PLAN
-	% ==================================================
 
 	\section{Work plan}
 
@@ -255,11 +233,6 @@
 		\item \textbf{Ferrer Cordero José Manuel}: test data script and its extension for the dashboard.
 		\item \textbf{García Olvera José Ignacio}: script that creates the database and the tables; triggers for the totals, the sale number and the required emails and phone numbers; dashboard views and indexes.
 	\end{itemize}
-
-
-	% ==================================================
-	% 3. DESIGN
-	% ==================================================
 
 	\section{Design}\label{sec:diseno}
 
@@ -389,11 +362,6 @@ CHECK (num_venta ~ '^VENT-[0-9]{3,}$')
 
 	The anchors \texttt{\textasciicircum} and \texttt{\$} force the expression to cover the whole string. The value has to start with \texttt{VENT-} and end with three or more digits, like \texttt{VENT-001} or \texttt{VENT-1250}. Any letter or symbol after the hyphen makes the insert fail.
 
-
-	% ==================================================
-	% 4. IMPLEMENTATION
-	% ==================================================
-
 	\section{Implementation}
 
 	The database is built with four scripts that are in the \texttt{Scripts} folder of the repository. They run in this order:
@@ -509,11 +477,6 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 
 	The sales are inserted without \textit{num\_venta} or \textit{total\_venta}. The sale number comes from its trigger and the totals are calculated by the INCLUYE triggers. We left one product at zero and several with one or two units on purpose, so the dashboard has alerts to show. When the load is committed, the alert for the scientific calculator appears twice, because it was sold in two sales within the same transaction and 2 units were left at the end.
 
-
-	% ==================================================
-	% 5. APPLICATION
-	% ==================================================
-
 	\section{Application}
 
 	\subsection{Architecture}
@@ -554,11 +517,6 @@ select * from fn_ventas_periodo('2026-11-01', '2026-11-30');
 	\subsection{Unavailable or low stock products}
 
 	This is a list of alerts that comes from \texttt{fn\_productos\_stock\_bajo}. Products with zero stock show up in red as sold out, and those with one or two units show up in yellow with the number of units left. If no product is below three units, a green message is shown.
-
-
-	% ==================================================
-	% 6. TEST MATRIX
-	% ==================================================
 
 	\section{Test matrix}\label{sec:pruebas}
 
@@ -612,11 +570,6 @@ psql -v ON_ERROR_STOP=1 -d papeleria -f Scripts/pruebas_proyecto_papeleria.sql
 		\bottomrule
 	\end{longtable}
 	}
-
-
-	% ==================================================
-	% 7. DEPLOYMENT CHECKLIST
-	% ==================================================
 
 	\section{Deployment checklist}
 
@@ -674,10 +627,6 @@ streamlit run Dashboard/dashboard.py
 \end{lstlisting}
 	\end{enumerate}
 
-	% ==================================================
-	% 8. CONCLUSIONS
-	% ==================================================
-
 	\section{Conclusions}
 
 	\subsection*{Arzate Ríos Adrián Axel (stock trigger, invoice and functions)}
@@ -703,7 +652,5 @@ streamlit run Dashboard/dashboard.py
 	\subsection*{Díaz Díaz Mario (documentation and integration)}
 
 	My job was to unify the format and the terms across the sections. I found inconsistencies nobody had noticed: the data script and the document numbered the product types differently, and the text said one thing about the format of \textit{num\_venta} while the creation script said another. We fixed them before the deadline, even though that meant touching files that others already considered finished. In the presentation we showed the system running live to explain decisions like the one about stock at zero.
-
-
 
 \end{document}
