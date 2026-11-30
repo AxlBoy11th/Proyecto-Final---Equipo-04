@@ -55,7 +55,7 @@
 	\end{block}
 \end{frame}
 
-\begin{frame}{Six stages, from the first conversation to the product}
+\begin{frame}{How we built it}
 	\begin{enumerate}
 		\item Requirements analysis
 		\item Conceptual model
@@ -65,7 +65,7 @@
 		\item Finished product
 	\end{enumerate}
 	\vspace{3mm}
-	Each stage started from what the previous one left, from November 25 to 30.
+	We worked through the six in order between November 25 and 30. None started before the previous one was reviewed.
 \end{frame}
 
 \begin{frame}{Requirements analysis}
@@ -139,7 +139,7 @@
 	\end{tabular}
 \end{frame}
 
-\begin{frame}{The price of the day}
+\begin{frame}{Price on each sale}
 	\etapa{Stage 3}
 	\begin{itemize}
 		\item Each item sold keeps the price and cost it had that day.
@@ -171,7 +171,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Automatic sale numbers and totals}
+\begin{frame}{Sale numbers and totals}
 	\etapa{Stage 5}
 	\begin{itemize}
 		\item Every sale gets its consecutive number: VENT-001, VENT-002 and on past 999.
@@ -181,7 +181,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Complete customers and fast lookups}
+\begin{frame}{Required data and indexes}
 	\etapa{Stage 5}
 	\begin{columns}[T]
 		\begin{column}{0.36\textwidth}
@@ -196,7 +196,7 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{Inventory that looks after itself}
+\begin{frame}{Inventory control}
 	\etapa{Stage 5}
 	\begin{columns}[T]
 		\begin{column}{0.36\textwidth}
@@ -272,7 +272,7 @@
 	All 29 pass, and they can be run again on the real information without changing it.
 \end{frame}
 
-\begin{frame}{How it is put together}
+\begin{frame}{Where the system runs}
 	\etapa{Stage 6}
 	\begin{center}
 		\small\begin{tabular}{c c c c c}
@@ -307,7 +307,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Data entry without commands}
+\begin{frame}{Entering sales and products}
 	\etapa{Stage 6}
 	\centering
 	\includegraphics[width=0.9\textwidth]{capturas/inventario.jpg}
@@ -315,7 +315,7 @@
 	\raggedright
 	\begin{itemize}
 		\item Tabs to record sales, products and customers, plus a restocking form.
-		\item The cashier picks and the system does the rest.
+		\item The cashier picks the customer, products and units. Sale number, prices and totals are filled in by the system.
 	\end{itemize}
 \end{frame}
 
@@ -326,7 +326,7 @@
 			\toprule
 			\textbf{Item} & \textbf{Hours} & \textbf{MXN} & \textbf{USD} \\
 			\midrule
-			Analysis, models and normalization (stages 1 to 4) & 36 & \$19,800 & \$1,070 \\
+			Analysis, models and normalization (stages 1, 2, 3 and 4) & 36 & \$19,800 & \$1,070 \\
 			Physical design and automatic rules (stage 5) & 40 & \$22,000 & \$1,189 \\
 			Dashboard, data entry, tests and publishing (stage 6) & 44 & \$24,200 & \$1,308 \\
 			\midrule
@@ -340,7 +340,7 @@
 	{\footnotesize Prices before VAT. Reference exchange rate: 18.50 pesos per dollar. Development is paid 50\,\% on signing and 50\,\% on delivery. Three months of warranty on defects.}
 \end{frame}
 
-\begin{frame}{How much you save}
+\begin{frame}{Estimated savings}
 	\footnotesize
 	Example with three stores. Replace the assumptions with your real figures.
 	\vspace{2mm}
@@ -359,7 +359,7 @@
 	Under these assumptions development pays for itself in about 16 months, and over five years net savings come to roughly \$218,000.
 \end{frame}
 
-\begin{frame}{What can be added later}
+\begin{frame}{Possible improvements}
 	\begin{itemize}
 		\item Barcode scanner at the register. \hfill {\small approx. 10 h}
 		\item Users with passwords for cashiers and managers. \hfill {\small approx. 15 h}
@@ -371,12 +371,12 @@
 	{\small Each improvement is quoted at 550 pesos an hour and installed without losing the existing information.}
 \end{frame}
 
-\begin{frame}{To wrap up}
+\begin{frame}{Summary}
 	\begin{itemize}
-		\item Six stages, from analysis to product, with each plan reviewed before building.
-		\item Rules followed at every register and by any cashier.
-		\item Real profit day by day and shortages flagged before the customer notices.
-		\item Tested, published and ready to use.
+		\item Each stage was reviewed before moving to the next one.
+		\item Inventory, sale numbers and totals are controlled by the database, at any register.
+		\item The dashboard shows each day's real profit and flags shortages.
+		\item It is already published at \texttt{papeleria-equipo04.streamlit.app}.
 	\end{itemize}
 	\vspace{6mm}
 	\centering\Large Thank you. Any questions?

@@ -55,7 +55,7 @@
 	\end{block}
 \end{frame}
 
-\begin{frame}{Seis etapas, de la plática al producto}
+\begin{frame}{Cómo lo construimos}
 	\begin{enumerate}
 		\item Análisis de requerimientos
 		\item Modelo conceptual
@@ -65,7 +65,7 @@
 		\item Producto terminado
 	\end{enumerate}
 	\vspace{3mm}
-	Cada etapa partió de lo que dejó la anterior, del 25 al 30 de noviembre.
+	Trabajamos las seis en orden, entre el 25 y el 30 de noviembre. Ninguna empezó sin revisar la anterior.
 \end{frame}
 
 \begin{frame}{Análisis de requerimientos}
@@ -139,7 +139,7 @@
 	\end{tabular}
 \end{frame}
 
-\begin{frame}{El precio del día}
+\begin{frame}{Precio de cada venta}
 	\etapa{Etapa 3}
 	\begin{itemize}
 		\item Cada artículo vendido guarda el precio y el costo que tenía ese día.
@@ -171,7 +171,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Folios y totales automáticos}
+\begin{frame}{Folios y totales}
 	\etapa{Etapa 5}
 	\begin{itemize}
 		\item Cada venta recibe su folio consecutivo: VENT-001, VENT-002 y así después de la 999.
@@ -181,7 +181,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Clientes completos y consultas rápidas}
+\begin{frame}{Datos obligatorios e índices}
 	\etapa{Etapa 5}
 	\begin{columns}[T]
 		\begin{column}{0.36\textwidth}
@@ -196,7 +196,7 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{Un inventario que se cuida solo}
+\begin{frame}{Control de inventario}
 	\etapa{Etapa 5}
 	\begin{columns}[T]
 		\begin{column}{0.36\textwidth}
@@ -272,7 +272,7 @@
 	Las 29 pasan, y se pueden repetir sobre la información real sin modificarla.
 \end{frame}
 
-\begin{frame}{Cómo está armado}
+\begin{frame}{Dónde corre el sistema}
 	\etapa{Etapa 6}
 	\begin{center}
 		\small\begin{tabular}{c c c c c}
@@ -307,7 +307,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Captura sin comandos}
+\begin{frame}{Captura de ventas y productos}
 	\etapa{Etapa 6}
 	\centering
 	\includegraphics[width=0.9\textwidth]{capturas/inventario.jpg}
@@ -315,7 +315,7 @@
 	\raggedright
 	\begin{itemize}
 		\item Pestañas para registrar ventas, productos y clientes, y un formulario para resurtir.
-		\item El cajero elige y el sistema hace el resto.
+		\item El cajero elige cliente, productos y piezas. Folio, precios y totales los pone el sistema.
 	\end{itemize}
 \end{frame}
 
@@ -326,7 +326,7 @@
 			\toprule
 			\textbf{Concepto} & \textbf{Horas} & \textbf{MXN} & \textbf{USD} \\
 			\midrule
-			Análisis, modelos y normalización (etapas 1 a 4) & 36 & \$19,800 & \$1,070 \\
+			Análisis, modelos y normalización (etapas 1, 2, 3 y 4) & 36 & \$19,800 & \$1,070 \\
 			Diseño físico y reglas automáticas (etapa 5) & 40 & \$22,000 & \$1,189 \\
 			Tablero, captura, pruebas y publicación (etapa 6) & 44 & \$24,200 & \$1,308 \\
 			\midrule
@@ -340,7 +340,7 @@
 	{\footnotesize Precios más IVA. Tipo de cambio de referencia: \$18.50 por dólar. Pago del desarrollo: 50\,\% al firmar y 50\,\% a la entrega. Tres meses de garantía en fallas.}
 \end{frame}
 
-\begin{frame}{Cuánto se ahorra}
+\begin{frame}{Ahorro estimado}
 	\footnotesize
 	Ejemplo con tres sucursales. Los supuestos se cambian por sus cifras reales.
 	\vspace{2mm}
@@ -359,7 +359,7 @@
 	Con estos supuestos el desarrollo se recupera en unos 16 meses, y en cinco años el ahorro neto ronda los \$218,000.
 \end{frame}
 
-\begin{frame}{Lo que se puede agregar después}
+\begin{frame}{Mejoras posibles}
 	\begin{itemize}
 		\item Lector de código de barras en caja. \hfill {\small aprox. 10 h}
 		\item Usuarios con contraseña para cajeros y encargados. \hfill {\small aprox. 15 h}
@@ -371,12 +371,12 @@
 	{\small Cada mejora se cotiza a \$550 por hora y se instala sin perder la información que ya existe.}
 \end{frame}
 
-\begin{frame}{Para cerrar}
+\begin{frame}{Resumen}
 	\begin{itemize}
-		\item Seis etapas, del análisis al producto, con un plano revisado antes de construir.
-		\item Reglas que se cumplen en cada caja y con cualquier cajero.
-		\item Ganancia real día por día y faltantes avisados antes que el cliente.
-		\item Probado, publicado y listo para usarse.
+		\item Cada etapa se revisó antes de pasar a la siguiente.
+		\item Inventario, folios y totales los controla la base de datos, en cualquier caja.
+		\item El tablero muestra la ganancia real de cada día y avisa de los faltantes.
+		\item Ya está publicado en \texttt{papeleria-equipo04.streamlit.app}.
 	\end{itemize}
 	\vspace{6mm}
 	\centering\Large Gracias. ¿Tienen alguna pregunta?
